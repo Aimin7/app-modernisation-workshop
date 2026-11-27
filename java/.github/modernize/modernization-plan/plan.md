@@ -44,7 +44,19 @@
 
 미해결 위험: 업로드의 Blob 저장·DB 저장·메시지 전송은 원자적이지 않다. `backup` 프로필은 worker와 같은 큐의 메시지를 소비·완료하므로 썸네일 처리를 방해할 수 있다. 실제 dead-letter 전환, Azure 인증과 토큰 갱신, Blob 동시성은 검증하지 않았다.
 
-배포 준비 도구가 요구하는 별도 `.azure/deployment-plan.md` 작성과 Azure 읽기 전용 조회 및 로컬 quota 확장 설치는 사용자 승인을 받았다. 조회 대상 구독과 리전을 선택했지만 `Microsoft.Quota`가 등록되지 않아 읽기 전용 쿼터 조회가 실패했다. 공급자 등록은 구독 변경이므로 수행하지 않았고, 쿼터 확인과 배포 계획 승인은 완료되지 않았다. 그 도구의 게이트에 따라 배포 산출물 생성은 보류한다.
+배포 준비 도구가 요구하는 별도 `.azure/deployment-plan.md` 작성, Azure 읽기 전용 조회, 로컬 quota 및 resource-graph 확장 설치와 `Microsoft.Quota` 공급자 등록은 사용자 승인을 받아 수행했다. 조회 대상 리전의 Container Apps 환경과 스토리지 계정 쿼터는 각각 사용 0 / 한도 1, 사용 0 / 한도 250이다. PostgreSQL Flexible Server의 서비스별 API는 전체 vCPU 사용 0 / 한도 384, 버스터블 계열 사용 0 / 한도 40을 반환했고 리전 SKU 목록에는 Standard_B1ms가 있다. 이는 실제 프로비저닝 시 용량을 보장하지 않는다. 다른 서비스 쿼터, 네트워크 경로, 비용과 배포 계획 승인은 미완료이므로 배포 산출물 생성은 보류한다.
+
+Container Apps의 소비 코어 쿼터는 생성된 환경별로만 조회할 수 있다. 현재 환경은 없으며 비용이 발생할 수 있는 생성은 승인되지 않았다. [공식 쿼터 안내](https://learn.microsoft.com/en-us/azure/container-apps/quotas)에 따라 해당 한도는 미확인으로 남긴다.
+
+### 실습 04 검토 및 통합 테스트 준비
+
+- PostgreSQL의 passwordless, 관리 ID 선택과 TLS `verify-full` 설정은 `web/src/main/resources/application.properties:5-15` 및 worker의 동일 설정에 있다. 실제 커넥션 풀의 토큰 갱신과 Azure 연결은 미검증이다. 로컬 CLI 자격 증명은 `AZURE_MANAGED_IDENTITY_ENABLED=false`일 때의 SDK 기본 체인이며 CLI만으로 제한되지 않는다.
+- web은 `BlobStorageService.java:67-92`에서 Blob 업로드, 비-dev DB 저장과 메시지 전송을 수행하고 `:46-50`, `:95-115`에서 목록·조회·삭제를 수행한다. dev는 DB 쓰기를 생략한다. 세 작업은 원자적이지 않으므로 실패 후 잔여 데이터가 가능하다. Blob 키 검증은 `BlobKeyValidator.java`에 있다.
+- worker는 `AbstractFileProcessingService.java:27-78`에서 메시지를 처리하고 성공 시 complete, 실패 시 abandon한다. `BlobFileProcessingService.java:28-50`은 원본과 썸네일을 처리한다. 중복·삭제 경합은 모의 테스트만 통과했고 모든 분산 경합과 dead-letter는 실제로 확인하지 않았다.
+- `web/src/main/java/com/microsoft/migration/assets/service/BackupMessageProcessor.java:21-41`의 backup 리스너는 worker와 같은 큐에서 메시지를 완료할 수 있다. 모두 썸네일 처리해야 하는 경우 함께 사용하지 않는다. 큐와 역할 설정을 검증할 Bicep이 없어 최소 권한과 큐의 `maxDeliveryCount=10`은 미확인이다.
+- `worker/pom.xml:107-129`의 `azure-it` 프로필은 기본 테스트와 분리된 세 통합 테스트를 선택한다. `worker/src/test/java/com/microsoft/migration/assets/worker/azureit/`에 DB, Blob 및 세션 전용 Service Bus 테스트와 대상 검증을 준비했다. `scripts/run-azure-it.sh` 및 `.ps1`은 대상과 데이터 범위를 표시하고 대화형 승인 후에만 실행한다. 기존 DB 행과 Blob은 자동 삭제하지 않는다.
+- JDK 25와 Maven 오프라인 `clean verify`에서 web 15개, worker 24개 테스트가 통과했으며 실패·오류·스킵은 없다. Bash 3.2 가짜 명령 테스트에서 성공, 조회 실패, 구독 불일치, 큐 충돌, 사용자 거부, 비대화형, Maven 실패, 보고서 누락과 스킵 사례를 확인했다. 실제 Azure 연결 테스트는 실행하지 않았다.
+- 이 시스템에는 Bash 5와 PowerShell이 없어 해당 셸 및 PowerShell 가짜 명령 검증은 수행하지 못했다. 사용자는 두 도구의 추가 설치를 허용하지 않았다. `azure.yaml`과 실제 테스트 리소스도 아직 없어 04의 전체 완료 조건은 충족하지 않았다. Azure 리소스 생성 없이 가능한 범위까지만 준비했다.
 
 ## 순서와 검증
 

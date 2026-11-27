@@ -36,6 +36,55 @@ Uploads are separate Blob, database and messaging operations: an error can leave
 partial data. Real Azure authentication, token refresh, concurrent Blob behavior,
 dead-lettering and service connectivity have not been verified.
 
+### Azure integration tests (not yet run)
+
+The `azure-it` Maven profile is separate from the default tests. Do not run it
+against Azure until the targets, permissions, network, cost and data writes
+have been reviewed and separately approved. The runner requires an interactive
+terminal and an explicit `RUN`; CI and redirected input are rejected. No Azure
+resources are created or deleted, but the tests write data and can incur costs.
+
+Prerequisites are JDK 25, Azure CLI signed in as a **user**, azd, cached Maven
+dependencies, and an existing initialized test database, private Blob container
+and session-enabled Service Bus test queue. The Azure CLI user must be a
+PostgreSQL Entra database user with `SELECT` and `INSERT` on `image_metadata`,
+have Blob Data Contributor on the test container, and Service Bus Data Sender
+and Receiver on the test queue. This local user is separate from the app's
+managed identities. Access to PostgreSQL on 5432, Blob on HTTPS 443 and Service
+Bus on AMQP TLS 5671, including DNS and the PostgreSQL TLS trust chain, is
+required.
+
+After deployment artifacts and a suitable azd environment are available, set
+the following **non-secret** azd values to confirmed test targets: `AZURE_SUBSCRIPTION_ID`,
+`AZURE_RESOURCE_GROUP`, `AZURE_IT_PG_HOST`, `AZURE_IT_PG_DATABASE`,
+`AZURE_IT_BLOB_ENDPOINT`, `AZURE_IT_BLOB_CONTAINER`,
+`AZURE_IT_SERVICEBUS_NAMESPACE`, `AZURE_IT_SERVICEBUS_QUEUE`,
+`AZURE_IT_APP_SERVICEBUS_NAMESPACE`, and `AZURE_IT_APP_SERVICEBUS_QUEUE`.
+The CLI and azd subscriptions must match. The script sets `AZURE_IT_PG_USER`
+to the Azure CLI user name; verify that this is the DB user. Namespace values
+may be names or public Azure Service Bus FQDNs. PostgreSQL and Blob must use
+public Azure FQDNs; the endpoint must be HTTPS. The test queue must be distinct
+from the application queue and not consumed by the application.
+
+From `java/`, run `./scripts/run-azure-it.sh` in macOS/Linux Bash or zsh, or
+`./scripts/run-azure-it.ps1` in Windows PowerShell. PowerShell 5.1 delegates to
+PowerShell 7 if available. Each runner selects JDK 25 in its own execution
+environment, uses Maven offline, and writes fresh reports under
+`worker/target/azure-it-reports/`. Missing dependencies are reported; nothing
+is installed. The underlying Maven command is
+`./mvnw -o -Pazure-it -pl web,worker -am verify` (`mvnw.cmd` on Windows);
+use the runner rather than invoking it directly so targets and approval are
+checked.
+
+The tests retain one uniquely named DB row, test blobs and, if processing fails,
+possibly a message in the test queue. Record the printed identifiers; after
+separate approval remove only those exact items. The Service Bus test receives
+only its own session and calls the worker processing code, but does not verify
+the deployed listener, retries, dead-lettering or token refresh. If a target,
+permission, queue session setting, TLS connection or report is missing, the
+runner fails rather than reporting success. These tests have **not** been run
+against Azure.
+
 This document serves as a comprehensive workshop guide that will walk you through the process of migrating a Java application to Azure using GitHub Copilot app modernization. The workshop covers assessment, Java/framework upgrades, migration to Azure services, containerization, and deployment.
 
 **What the modernization Process Will Do:**

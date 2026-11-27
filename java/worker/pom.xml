@@ -104,4 +104,27 @@
             </plugin>
         </plugins>
     </build>
+    <profiles>
+        <profile>
+            <id>azure-it</id>
+            <properties>
+                <azure.it.report.dir>${project.build.directory}/azure-it-direct-reports</azure.it.report.dir>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-surefire-plugin</artifactId>
+                        <configuration>
+                            <includes>
+                                <include>**/*AzureIT.java</include>
+                            </includes>
+                            <failIfNoTests>true</failIfNoTests>
+                            <reportsDirectory>${azure.it.report.dir}</reportsDirectory>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
