@@ -1,0 +1,87 @@
+{
+  "input_name": "CWE - File \u0026 Path Security",
+  "analysis_method": "LLM",
+  "status": "success",
+  "result": {
+    "finding": "Assessed 5 CWE rules in File \u0026 Path Security: 2 FOUND, 3 NOT_FOUND",
+    "confidence": "high",
+    "evidence": [
+      "Scanned Java application source files for externally influenced paths, upload handling, file processing, and XML parsing/entity processing."
+    ],
+    "values": [
+      {
+        "id": "CWE-22",
+        "name": "Improper Limitation of a Pathname to a Restricted Directory (\u0027Path Traversal\u0027)",
+        "status": "FOUND",
+        "category": "File \u0026 Path Security",
+        "severity": "optional",
+        "storyPoint": 8,
+        "description": "The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory.",
+        "evidence": {
+          "files": [
+            "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java",
+            "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+          ],
+          "explanation": "S3Controller.uploadObject (line 42) passes the uploaded MultipartFile to LocalFileStorageService.uploadObject. At lines 89-95, the original filename is cleaned and checked only for a \u0027..\u0027 substring, then resolved against rootLocation and copied. An absolute filename is not rejected by this check, so Path.resolve can target a location outside the configured storage directory."
+        }
+      },
+      {
+        "id": "CWE-23",
+        "name": "Relative Path Traversal",
+        "status": "NOT_FOUND",
+        "category": "File \u0026 Path Security",
+        "severity": "optional",
+        "storyPoint": 5,
+        "description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize sequences such as .. that can resolve to a location that is outside of that directory.",
+        "evidence": {
+          "files": [],
+          "explanation": ""
+        }
+      },
+      {
+        "id": "CWE-36",
+        "name": "Absolute Path Traversal",
+        "status": "FOUND",
+        "category": "File \u0026 Path Security",
+        "severity": "optional",
+        "storyPoint": 5,
+        "description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize absolute path sequences such as /abs/path that can resolve to a location that is outside of that directory.",
+        "evidence": {
+          "files": [
+            "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java",
+            "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+          ],
+          "explanation": "S3Controller.uploadObject (line 42) exposes the upload flow. LocalFileStorageService.uploadObject (lines 89-95) accepts a cleaned absolute filename because validation only checks for \u0027..\u0027; rootLocation.resolve(filename) can therefore resolve to the absolute path and Files.copy writes the uploaded content outside the storage directory."
+        }
+      },
+      {
+        "id": "CWE-434",
+        "name": "Unrestricted Upload of File with Dangerous Type",
+        "status": "NOT_FOUND",
+        "category": "File \u0026 Path Security",
+        "severity": "mandatory",
+        "storyPoint": 8,
+        "description": "The product allows the upload or transfer of dangerous file types that are automatically processed within its environment.",
+        "evidence": {
+          "files": [],
+          "explanation": ""
+        }
+      },
+      {
+        "id": "CWE-611",
+        "name": "Improper Restriction of XML External Entity Reference",
+        "status": "NOT_FOUND",
+        "category": "File \u0026 Path Security",
+        "severity": "optional",
+        "storyPoint": 5,
+        "description": "The product processes an XML document that can contain XML entities with URIs that resolve to documents outside of the intended sphere of control, causing the product to embed incorrect documents into its output.",
+        "evidence": {
+          "files": [],
+          "explanation": ""
+        }
+      }
+    ]
+  },
+  "execution_time_seconds": 70,
+  "timestamp": "2026-11-27T19:31:00\u002B09:00"
+}

@@ -1,0 +1,1738 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Assessment - assets-manager-parent</title>
+<style>
+:root {
+  --bg-primary: #ffffff;
+  --bg-card: #f8f9fa;
+  --bg-page: #f0f1f3;
+  --text-primary: #24292f;
+  --text-secondary: #57606a;
+  --text-muted: #6b7280;
+  --border-color: #d0d7de;
+  --border-light: #e1e4e8;
+  --link-color: #2563eb;
+  --color-mandatory: #E3008C;
+  --color-potential: #637CEF;
+  --color-optional: #A19F9D;
+  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-family); font-size: 13px; color: var(--text-primary); background: var(--bg-primary); line-height: 1.5; margin: 0; padding: 0; }
+a { color: var(--link-color); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Page layout ───────────────────────────────────────────── */
+.main { margin: 0; padding: 24px 32px; background: var(--bg-primary); }
+.back-link { color: var(--text-muted); font-size: 13px; margin-bottom: 16px; display: block; }
+h1 { font-weight: 600; font-size: 20px; color: var(--text-primary); margin-bottom: 20px; }
+
+/* ── Report cards (matches VS Code .vscode-report-card) ──── */
+.report-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 4px; padding: 12px; margin-bottom: 20px; }
+.report-card h2 { font-size: 14px; font-weight: 600; margin: 0; color: var(--text-primary); }
+.report-card-body { margin-top: 16px; }
+
+/* ── Component Information (two-column) ────────────────── */
+.app-info-container { display: flex; gap: 8px; flex-wrap: wrap; }
+.app-info-column { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.app-info-row { display: flex; align-items: baseline; }
+.app-info-label { width: 136px; flex-shrink: 0; font-weight: 600; color: var(--text-primary); }
+.app-info-value { flex: 1; color: var(--text-primary); }
+
+/* ── Issue Summary (pie charts + legend) ─────────────────── */
+.cards-container { display: flex; align-items: stretch; gap: 20px; flex-wrap: wrap; }
+.issue-summary-card { flex: 2; }
+.domain-summary-container { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-around; }
+.domain-summary-item { flex: 1; min-width: 120px; text-align: center; padding: 0 16px; border-right: 1px solid var(--border-light); }
+.domain-summary-item:last-child { border-right: none; }
+.domain-summary-item h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 8px; }
+.domain-summary-item .count { font-size: 12px; color: var(--text-secondary); }
+.criticality-legend { display: flex; flex-wrap: wrap; gap: 15px; padding-top: 12px; justify-content: center; }
+.criticality-legend .legend-item { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--text-secondary); }
+.legend-swatch { display: inline-block; width: 1em; height: 1em; border-radius: 2px; }
+
+/* ── Issue list tables ───────────────────────────────────── */
+.issue-section { margin-top: 20px; }
+.issue-section h2 { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.issue-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 600px; }
+.issue-table th { text-align: left; text-transform: uppercase; font-weight: 600; font-size: calc(13px * 0.875); padding: 6px 8px; background: var(--bg-card); border-bottom: 1px solid var(--border-color); color: var(--text-secondary); position: sticky; top: 0; z-index: 1; }
+.issue-table td { padding: 12px 8px; border-bottom: 1px solid var(--border-light); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.col-issue { width: 55%; }
+.col-criticality { width: 25%; }
+.col-storypoint { width: 20%; }
+
+/* ── Target dropdown ─────────────────────────────────────── */
+.target-select-container { margin: 4px 0 16px 0; display: flex; align-items: center; gap: 8px; }
+.target-select-container label { font-weight: 600; color: var(--text-primary); font-size: 14px; }
+.target-select-container select { font-family: var(--font-family); font-size: 13px; padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; }
+
+/* ── Filter bar ──────────────────────────────────────────── */
+.filter-bar { display: flex; flex-wrap: wrap; gap: 16px; margin: 16px 0 8px 0; align-items: center; }
+.multi-select { position: relative; display: inline-block; min-width: 140px; }
+.multi-select-btn { font-family: var(--font-family); font-size: 13px; padding: 4px 24px 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; background: var(--bg-primary); color: var(--text-primary); cursor: pointer; width: 100%; text-align: left; position: relative; white-space: nowrap; }
+.multi-select-btn::after { content: '\25BE'; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--text-secondary); }
+.multi-select-dropdown { display: none; position: absolute; top: 100%; left: 0; min-width: 100%; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 100; margin-top: 2px; }
+.multi-select.open .multi-select-dropdown { display: block; }
+.multi-select-option { display: flex; align-items: center; gap: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.multi-select-option:hover { background: var(--bg-secondary); }
+.multi-select-option input[type=checkbox] { margin: 0; cursor: pointer; }
+.clear-filters { font-size: 12px; color: var(--link-color); cursor: pointer; margin-left: 4px; }
+
+/* ── Criticality labels (colored square + text) ──────────── */
+.crit-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.crit-square { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.crit-square-mandatory { background: var(--color-mandatory); }
+.crit-square-potential { background: var(--color-potential); }
+.crit-square-optional { background: var(--color-optional); }
+
+/* ── Expandable rows ─────────────────────────────────────── */
+.expand-btn { background: none; border: none; cursor: pointer; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 11px; transition: transform 0.15s; padding: 0; vertical-align: middle; flex-shrink: 0; }
+.expand-btn.open { transform: rotate(90deg); }
+.issue-title-cell { display: flex; align-items: center; gap: 4px; }
+.detail-row td { padding: 0; border-bottom: 1px solid var(--border-light); white-space: normal; overflow: visible; text-overflow: clip; }
+.detail-content { display: flex; gap: 0; padding: 8px 8px 8px 32px; min-width: 0; }
+.file-list { flex: 0 0 50%; min-width: 0; overflow: hidden; }
+.file-list table { width: 100%; border-collapse: collapse; }
+.file-list th { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--border-color); text-align: left; height: 32px; }
+.file-list td { font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--border-light); color: var(--text-primary); }
+.file-list .file-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; display: block; }
+.file-list .position { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.explanation-panel { flex: 1; padding-left: 16px; min-width: 0; overflow-wrap: break-word; word-wrap: break-word; }
+.explanation-panel h4 { font-size: calc(13px * 0.875); text-transform: uppercase; font-weight: 600; color: var(--text-secondary); padding: 6px 0; border-bottom: 1px solid var(--border-color); height: 32px; margin: 0; }
+.explanation-panel p { font-size: 13px; padding: 8px 0; color: var(--text-primary); line-height: 1.6; white-space: normal; word-break: break-word; }
+
+/* ── Experimental badge ──────────────────────────────────── */
+.badge-experimental { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: #fef9c3; color: #854d0e; vertical-align: middle; margin-left: 8px; cursor: default; }
+
+/* ── Footer ──────────────────────────────────────────────── */
+.footer { text-align: center; margin-top: 24px; color: var(--text-muted); font-size: 13px; }
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 800px) {
+  .main { padding: 16px; }
+  .app-info-container { flex-direction: column; }
+  .domain-summary-container { flex-direction: column; }
+  .domain-summary-item { border-right: none; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; }
+  .detail-content { flex-direction: column; }
+  .file-list { flex: none; width: 100%; }
+  .explanation-panel { padding-left: 0; padding-top: 8px; }
+}
+/* ── Tab navigation ──────────────────────────────────────── */
+.tab-nav { display: flex; align-items: flex-end; gap: 0; border-bottom: 1px solid var(--border-color); margin-bottom: 28px; flex-wrap: wrap; }
+.tab-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: 10px 18px; font-size: 13px; font-family: var(--font-family); color: var(--text-secondary); cursor: pointer; margin-bottom: -1px; white-space: nowrap; position: relative; }
+.tab-btn:hover { color: var(--text-primary); }
+.tab-btn.active { color: var(--link-color); border-bottom-color: var(--link-color); font-weight: 600; }
+.external-report-links { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 8px; margin-left: 16px; padding: 6px 0; min-width: 0; max-width: calc(100% - 16px); box-sizing: border-box; }
+.external-report-link { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 10px; min-width: 0; max-width: min(240px, 100%); box-sizing: border-box; border: 1px solid var(--border-color); border-radius: 3px; background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-family); font-size: 13px; font-weight: 600; text-decoration: none; }
+.external-report-link:hover { background: var(--bg-card); border-color: var(--text-secondary); text-decoration: none; }
+.external-report-link:focus-visible { outline: 2px solid var(--link-color); outline-offset: 3px; }
+.external-report-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.external-report-icon { flex-shrink: 0; width: 14px; height: 14px; color: var(--text-secondary); }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── Tooltip on tab ──────────────────────────────────────── */
+.tab-btn[data-tooltip]::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #24292f; color: #ffffff; font-size: 12px; font-weight: 400; padding: 6px 10px; border-radius: 4px; white-space: normal; width: max-content; max-width: 260px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 100; }
+.tab-btn[data-tooltip]:hover::after { opacity: 1; }
+
+/* ── Fact content — prose column ─────────────────────────── */
+.fact-content { max-width: 860px; margin: 0 auto; line-height: 1.75; color: var(--text-primary); font-size: 14px; }
+.fact-content h1 { font-size: 22px; font-weight: 700; margin: 0 0 6px 0; color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h1 + p { margin-top: 6px; color: var(--text-secondary); font-size: 14px; margin-bottom: 24px; }
+.fact-content h2 { font-size: 17px; font-weight: 700; margin: 36px 0 12px 0; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); letter-spacing: -0.01em; }
+.fact-content h3 { font-size: 14px; font-weight: 700; margin: 24px 0 8px 0; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.04em; font-size: 12px; color: var(--text-secondary); }
+.fact-content p { margin: 10px 0; color: var(--text-primary); }
+.fact-content ul, .fact-content ol { margin: 10px 0 10px 22px; }
+.fact-content li { margin: 5px 0; }
+.fact-content a { color: var(--link-color); }
+.fact-content a:hover { text-decoration: underline; }
+
+/* ── Fact tables ─────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; margin: 16px 0; }
+.fact-content table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 13px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-color); }
+.fact-content thead { background: var(--bg-card); }
+.fact-content th { text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 14px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); }
+.fact-content td { padding: 9px 14px; border-bottom: 1px solid var(--border-light); vertical-align: top; color: var(--text-primary); }
+.fact-content tr:last-child td { border-bottom: none; }
+.fact-content tbody tr:hover { background: #f6f8fa; }
+
+/* ── Fact code ───────────────────────────────────────────── */
+.fact-content code { font-family: var(--font-mono); font-size: 12px; background: #f0f1f3; padding: 2px 6px; border-radius: 4px; color: #c7254e; }
+.fact-content pre { background: #f6f8fa; border: 1px solid var(--border-light); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 14px 0; }
+.fact-content pre code { background: none; color: var(--text-primary); padding: 0; border-radius: 0; }
+.fact-content hr { border: none; border-top: 1px solid var(--border-light); margin: 28px 0; }
+.fact-content strong { font-weight: 600; }
+.fact-content em { font-style: italic; }
+.fact-content blockquote { border-left: 3px solid var(--border-color); margin: 12px 0; padding: 4px 16px; color: var(--text-secondary); }
+.fact-unavailable { padding: 32px 0; }
+.fact-unavailable h3 { font-size: 16px; font-weight: 600; color: var(--text-primary); text-transform: none; letter-spacing: 0; margin: 0 0 12px 0; }
+.fact-unavailable p { margin: 0 0 8px 0; color: var(--text-secondary); }
+.fact-unavailable ol, .fact-unavailable ul { margin: 0 0 0 22px; color: var(--text-primary); }
+.fact-unavailable li { margin: 6px 0; }
+
+/* ── Mermaid diagram card ─────────────────────────────────── */
+.mermaid { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 8px; padding: 24px 16px; margin: 20px 0; overflow-x: auto; text-align: center; cursor: pointer; position: relative; }
+.mermaid:hover { border-color: var(--border-color); }
+.mermaid svg { max-width: 100%; height: auto !important; display: inline-block; }
+.mermaid-zoom-hint { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--text-muted); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+.mermaid:hover .mermaid-zoom-hint { opacity: 1; }
+
+/* ── Diagram lightbox ────────────────────────────────────── */
+.diagram-lightbox { display: none; position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); align-items: center; justify-content: center; cursor: zoom-out; padding: 48px 32px; }
+.diagram-lightbox.open { display: flex; }
+.diagram-lightbox-inner { background: #ffffff; border-radius: 10px; padding: 32px; width: 88vw; max-height: 88vh; overflow: hidden; cursor: default; box-shadow: 0 24px 64px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; }
+.diagram-lightbox-inner svg { width: 100% !important; height: auto !important; max-height: 76vh; display: block; }
+.diagram-lightbox-close { position: fixed; top: 20px; right: 24px; background: #ffffff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--text-primary); box-shadow: 0 2px 8px rgba(0,0,0,0.2); z-index: 1001; }
+.diagram-lightbox-close:hover { background: var(--bg-card); }
+.diagram-lightbox-hint { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.55); color: #ffffff; font-size: 12px; padding: 6px 14px; border-radius: 20px; pointer-events: none; white-space: nowrap; z-index: 1001; }
+.rulebook-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.5em;
+    font-size: 0.85rem;
+    padding: 0;
+    border-radius: 4px;
+    background: transparent;
+    border: 1px solid rgba(46, 160, 67, 0.3);
+    color: #2eA043;
+    cursor: pointer;
+    opacity: 0.9;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: opacity 0.2s, background 0.2s;
+}
+.rulebook-badge:hover {
+    opacity: 1.0;
+    background: rgba(46, 160, 67, 0.1);
+}
+</style>
+<script>
+window.__mermaidPending = [];
+window.__mermaidReady = false;
+window.__renderMermaidIn = function(container) {
+  // Until the real implementation overrides this (after the ES module import
+  // resolves), just queue the container so we can render it later.
+  if (container) { window.__mermaidPending.push(container); }
+};
+</script>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+mermaid.initialize({ startOnLoad: false, theme: 'default', flowchart: { useMaxWidth: true }, sequence: { useMaxWidth: true } });
+
+// Real implementation: actually run mermaid on the unprocessed diagrams in the
+// given container (only ones not already rendered). Adds a "Click to expand"
+// hint span after each successful render so the lightbox affordance is
+// discoverable.
+window.__renderMermaidIn = function(container) {
+  var nodes = container ? container.querySelectorAll('.mermaid:not([data-processed])') : [];
+  if (nodes.length > 0) {
+    mermaid.run({ nodes: Array.from(nodes) }).then(function() {
+      nodes.forEach(function(node) {
+        if (!node.querySelector('.mermaid-zoom-hint')) {
+          var hint = document.createElement('span');
+          hint.className = 'mermaid-zoom-hint';
+          hint.textContent = 'Click to expand';
+          node.appendChild(hint);
+        }
+      });
+    });
+  }
+};
+
+// Drain any containers that were queued by the shim while mermaid was loading.
+// Use a Set to dedupe in case a container was both queued and is also the
+// initial-active panel below.
+var drained = new Set();
+(window.__mermaidPending || []).forEach(function(c) {
+  if (!drained.has(c)) { drained.add(c); window.__renderMermaidIn(c); }
+});
+window.__mermaidPending = [];
+window.__mermaidReady = true;
+
+// Render diagrams visible on initial load (the active tab panel(s) may not have
+// been queued by anyone — DOMContentLoaded handlers run before this if the
+// module is cached, after this if it's not, so handle both cases here).
+function renderActivePanels() {
+  document.querySelectorAll('.tab-panel.active').forEach(function(p) {
+    if (!drained.has(p)) { drained.add(p); window.__renderMermaidIn(p); }
+  });
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', renderActivePanels);
+} else {
+  renderActivePanels();
+}
+</script>
+</head><body>
+<div id="diagram-lightbox" class="diagram-lightbox" role="dialog" aria-modal="true">
+  <button class="diagram-lightbox-close" id="diagram-lightbox-close" aria-label="Close">&#x2715;</button>
+  <div class="diagram-lightbox-hint">Scroll to zoom &nbsp;·&nbsp; Drag to pan &nbsp;·&nbsp; Double-click to reset</div>
+  <div class="diagram-lightbox-inner" id="diagram-lightbox-inner"></div>
+</div>
+<div class="main">
+<a class="back-link" href="../../index.html">&#8592; Back to aggregate dashboard</a>
+<h1>assets-manager-parent</h1>
+<div class="report-card">
+  <h2>Component Information</h2>
+  <div class="report-card-body">
+    <div class="app-info-container">
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Component Name</span><span class="app-info-value">assets-manager-parent</span></div>
+        <div class="app-info-row"><span class="app-info-label">Repository</span><span class="app-info-value">java</span></div>
+        <div class="app-info-row"><span class="app-info-label">Application</span><span class="app-info-value">java</span></div>
+      </div>
+      <div class="app-info-column">
+        <div class="app-info-row"><span class="app-info-label">Java Version</span><span class="app-info-value">8</span></div>
+        <div class="app-info-row"><span class="app-info-label">Effort</span><span class="app-info-value" id="effort-display">L (total story points: 97)</span></div>
+        <div class="app-info-row"><span class="app-info-label">Build Tools</span><span class="app-info-value">Maven</span></div>
+        <div class="app-info-row"><span class="app-info-label">Frameworks</span><span class="app-info-value">Spring Boot, Spring</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<nav class="tab-nav">
+  <button class="tab-btn active" data-tab="tab-issues" data-tooltip="Issues detected in the source code">Issues</button>
+  <button class="tab-btn" data-tab="tab-arch" data-tooltip="How the app&#39;s layers connect — from UI to data.">Architecture</button>
+  <button class="tab-btn" data-tab="tab-api" data-tooltip="Endpoints exposed by this app and how services communicate.">API Contracts</button>
+  <button class="tab-btn" data-tab="tab-config" data-tooltip="Environment settings, runtime profiles, and deployment manifests.">Configuration</button>
+  <button class="tab-btn" data-tab="tab-workflows" data-tooltip="Domain entities and the core flows users move through.">Business Workflows</button>
+  <button class="tab-btn" data-tab="tab-deps" data-tooltip="Libraries and frameworks this app depends on, grouped by category.">Dependencies</button>
+  <button class="tab-btn" data-tab="tab-data" data-tooltip="Database schema, entity relationships, and persistence behavior.">Data Model</button>
+</nav>
+<div id="tab-issues" class="tab-panel active">
+<div class="target-select-container">
+  <label for="target-select">Target Compute Service:</label>
+  <select id="target-select" onchange="onTargetChange(this.value)">
+    <option value="azure-container-apps" title="">Azure Container Apps</option>
+  </select>
+</div>
+<div class="report-card">
+  <h2>Issue Summary</h2>
+  <div class="report-card-body">
+    <div class="domain-summary-container" id="donut-container">
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-mandatory)" stroke-width="15" stroke-dasharray="163.43 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="53.48 219.91" stroke-dashoffset="-164.93"/>
+</svg>
+
+        <h3>Cloud Readiness</h3>
+        <div class="count">4 issues</div>
+      </div>
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-mandatory)" stroke-width="15" stroke-dasharray="163.43 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="53.48 219.91" stroke-dashoffset="-164.93"/>
+</svg>
+
+        <h3>Java Upgrade</h3>
+        <div class="count">4 issues</div>
+      </div>
+      <div class="domain-summary-item">
+<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-potential)" stroke-width="15" stroke-dasharray="126.78 219.91" stroke-dashoffset="-0.00"/>
+  <circle cx="50" cy="50" r="35" fill="none" stroke="var(--color-optional)" stroke-width="15" stroke-dasharray="90.13 219.91" stroke-dashoffset="-128.28"/>
+</svg>
+
+        <h3>Security</h3>
+        <div class="count">12 issues</div>
+      </div>
+    </div>
+    <div class="criticality-legend">
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-mandatory)"></span>Mandatory</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-potential)"></span>Potential</div>
+      <div class="legend-item"><span class="legend-swatch" style="background:var(--color-optional)"></span>Optional</div>
+    </div>
+  </div>
+</div>
+<div class="filter-bar" id="filter-bar">
+  <div class="multi-select" id="domain-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('domain-ms')">Domain</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="cloud-readiness" onchange="onMultiSelectChange('domain-ms','Domain')"/> Cloud Readiness</label>
+      <label class="multi-select-option"><input type="checkbox" value="java-upgrade" onchange="onMultiSelectChange('domain-ms','Domain')"/> Java Upgrade</label>
+      <label class="multi-select-option"><input type="checkbox" value="security" onchange="onMultiSelectChange('domain-ms','Domain')"/> Security</label>
+    </div>
+  </div>
+  <div class="multi-select" id="criticality-ms">
+    <button class="multi-select-btn" onclick="toggleMultiSelect('criticality-ms')">Criticality</button>
+    <div class="multi-select-dropdown">
+      <label class="multi-select-option"><input type="checkbox" value="mandatory" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Mandatory</label>
+      <label class="multi-select-option"><input type="checkbox" value="potential" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Potential</label>
+      <label class="multi-select-option"><input type="checkbox" value="optional" onchange="onMultiSelectChange('criticality-ms','Criticality')"/> Optional</label>
+    </div>
+  </div>
+  <a class="clear-filters" href="javascript:void(0)" onclick="clearAllFilters()">Clear all</a>
+</div>
+<div class="issue-section" data-domain="cloud-readiness">
+  <h2>Cloud Readiness</h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"azure-aks":{"effort":3,"severity":"mandatory"},"azure-appservice":{"effort":3,"severity":"mandatory"},"azure-container-apps":{"effort":3,"severity":"mandatory"}}' data-default-effort="3" data-default-severity="mandatory" data-rule="local-storage-00005" onclick="toggleRow('row-cloudreadiness-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-0">&#x276F;</button> File system - Java NIO</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td><td><span class="position">Line 17, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java</span></td><td><span class="position">Line 17, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java</span></td><td><span class="position">Line 16, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/FileProcessor.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/FileProcessor.java</span></td><td><span class="position">Line 3, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td><td><span class="position">Line 10, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td><td><span class="position">Line 7, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td><td><span class="position">Line 8, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td><td><span class="position">Line 9, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java</span></td><td><span class="position">Line 16, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java</span></td><td><span class="position">Line 15, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/S3FileProcessingService.java</span></td><td><span class="position">Line 17, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td><td><span class="position">Line 16, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td><td><span class="position">Line 43, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td><td><span class="position">Line 27, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>When migrating an application that relies on the file system to Azure, it&#39;s important to consider the limitations of local storage in a cloud environment.<br/> An application running inside a container could lose access to a file in local storage.</p><p> The following recommendations depend on the function of the file in local storage:</p><p> * Determine the <strong>storage needs</strong> for your application: Ephemeral storage or persistent storage. Ephemeral storage only persists until the cloud environment is restarted. Persistent storage is required for data that needs to persist across restarts.</p><p> * If persistent storage is needed, consider <strong>mounting Azure File Share</strong> or <strong>using Azure Blob Storage</strong>. Mount Azure file share allows your application to access files via the mount location. Azure blob storage is a scalable object store for data objects, such as text or binary files.</p><p> * <strong>Logging</strong>: Log to standard output and use Azure Monitor to collect and analyze the logs.</p><p> * <strong>Caching</strong>: Use Azure Managed Redis as a cache backing service.</p><p> * <strong>Configuration</strong>: Store configuration in Azure App Configuration instead of using the file system. Also store configuration settings in environment variables so that they can be updated without code changes.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"azure-aks":{"effort":5,"severity":"mandatory"},"azure-appservice":{"effort":5,"severity":"mandatory"},"azure-container-apps":{"effort":5,"severity":"mandatory"}}' data-default-effort="5" data-default-severity="mandatory" data-rule="localhost-jdbc-00002" onclick="toggleRow('row-cloudreadiness-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-1">&#x276F;</button> Local JDBC Calls</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="worker/src/main/resources/application.properties">worker/src/main/resources/application.properties</span></td><td><span class="position">Line 17, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/resources/application.properties">web/src/main/resources/application.properties</span></td><td><span class="position">Line 20, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The app is trying to access local resource by JDBC, please try to migrate the resource to cloud</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"azure-aks":{"effort":3,"severity":"mandatory"},"azure-container-apps":{"effort":3,"severity":"mandatory"}}' data-default-effort="3" data-default-severity="mandatory" data-rule="dockerfile-00000" onclick="toggleRow('row-cloudreadiness-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-2">&#x276F;</button> No Dockerfile found</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>No Dockerfile was found in the project. This suggests the application may not yet be containerized. <br/>Consider creating a Dockerfile to enable container-based replatforming to Azure services such as Azure Container Apps or AKS.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{"azure-aks":{"effort":3,"severity":"optional"},"azure-appservice":{"effort":3,"severity":"optional"},"azure-container-apps":{"effort":3,"severity":"optional"}}' data-default-effort="3" data-default-severity="optional" data-rule="localhost-00004" onclick="toggleRow('row-cloudreadiness-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-cloudreadiness-3">&#x276F;</button> Localhost Usage</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-cloudreadiness-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/resources/application.properties">web/src/main/resources/application.properties</span></td><td><span class="position">Line 14, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/resources/application.properties">worker/src/main/resources/application.properties</span></td><td><span class="position">Line 11, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The app is trying to use localhost, please try to migrate the resource to cloud</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+<div class="issue-section" data-domain="java-upgrade">
+  <h2>Java Upgrade</h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"azure-aks":{"effort":8,"severity":"mandatory"},"azure-appservice":{"effort":8,"severity":"mandatory"},"azure-container-apps":{"effort":8,"severity":"mandatory"}}' data-default-effort="8" data-default-severity="mandatory" data-rule="spring-boot-to-azure-spring-boot-version-01000" onclick="toggleRow('row-javaupgrade-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-javaupgrade-0">&#x276F;</button> Spring Boot Version Has Reached the End of OSS Support</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">8</td>
+    </tr>
+    <tr class="detail-row" id="row-javaupgrade-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 55, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 27, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 60, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 39, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 45, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 23, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 31, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 23, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 49, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 40, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 27, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The application is using a Spring Boot version that has reached its End of OSS Support.<br/>With the officially supported new versions from Spring, you can get the best experience. Here are some steps you can take to update your application to the latest version of Spring Boot:</p><ul><li>Choose a <strong>supported Spring Boot version</strong>: Check out Spring Boot Support Versions and determine the most suitable supported Spring Boot version.</li></ul><ul><li><strong>Update Spring Boot version</strong>: Update the Spring Boot version of your application. There are automated tools like Rewrite to help you with the migration.</li></ul><ul><li><strong>Address code compatibility</strong>: Review your application&#39;s codebase for any potential compatibility issues with the target Spring Boot version. Update deprecated APIs or features, address any language or library changes, and ensure that your code follows best practices and standards.</li></ul><ul><li><strong>Test thoroughly</strong>: Execute a comprehensive testing process to verify the compatibility and functionality of your application with the new Spring Boot version. Perform unit tests, integration tests, and system tests to validate that all components and dependencies work as expected.</li></ul></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"azure-aks":{"effort":8,"severity":"mandatory"},"azure-appservice":{"effort":8,"severity":"mandatory"},"azure-container-apps":{"effort":8,"severity":"mandatory"}}' data-default-effort="8" data-default-severity="mandatory" data-rule="spring-framework-version-01000" onclick="toggleRow('row-javaupgrade-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-javaupgrade-1">&#x276F;</button> Spring Framework Version Has Reached the End of OSS Support</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">8</td>
+    </tr>
+    <tr class="detail-row" id="row-javaupgrade-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 27, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 60, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 31, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="web/pom.xml">web/pom.xml</span></td><td><span class="position">Line 55, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 27, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 23, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 40, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/pom.xml">worker/pom.xml</span></td><td><span class="position">Line 49, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Your application is using a Spring Framework version that has reached its End of OSS Support.<br/>Upgrading to a supported version ensures better performance, security, and compatibility with modern tools.<br/>  1. Pick a Supported Version: Review the Spring Framework support policy and choose an actively supported version.<br/>  2. Update Your Project: Change the Spring Framework version in your pom.xml or build.gradle.<br/>  3. Fix Compatibility Issues: Update deprecated code, replace removed features, and ensure dependencies are compatible with the new Spring Framework version.<br/>  4. Thoroughly Test: Run unit, integration, and end-to-end tests to make sure everything still works after the upgrade.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="mandatory" data-targets='{"azure-aks":{"effort":2,"severity":"mandatory"},"azure-appservice":{"effort":2,"severity":"mandatory"},"azure-container-apps":{"effort":2,"severity":"mandatory"}}' data-default-effort="2" data-default-severity="mandatory" data-rule="java-11-deprecate-javaee-00001" onclick="toggleRow('row-javaupgrade-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-javaupgrade-2">&#x276F;</button> The java.annotation (Common Annotations) module has been removed from OpenJDK 11</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-mandatory"></span>Mandatory</span></td>
+      <td class="sp-cell">2</td>
+    </tr>
+    <tr class="detail-row" id="row-javaupgrade-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td><td><span class="position">Line 14, Col 0</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td><td><span class="position">Line 6, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>Add the <code>jakarta.annotation</code> dependency to your application. E.g. update maven <code>pom.xml</code>.</p><p> <code>&lt;groupId&gt;jakarta.annotation&lt;/groupId&gt;</code></p><p> <code>&lt;artifactId&gt;jakarta.annotation-api&lt;/artifactId&gt;</code></p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" data-targets='{"azure-aks":{"effort":8,"severity":"optional"},"azure-appservice":{"effort":8,"severity":"optional"},"azure-container-apps":{"effort":8,"severity":"optional"}}' data-default-effort="8" data-default-severity="optional" data-rule="azure-java-version-02000" onclick="toggleRow('row-javaupgrade-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-javaupgrade-3">&#x276F;</button> Java Version is not the latest LTS</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">8</td>
+    </tr>
+    <tr class="detail-row" id="row-javaupgrade-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><colgroup><col style="width:70%"/><col style="width:30%"/></colgroup>
+            <thead><tr><th>File</th><th>Position</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="pom.xml">pom.xml</span></td><td><span class="position">Line 19, Col 0</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The application is not using the latest LTS Java version. It is recommended to consider upgrading to the latest LTS version to take advantage of the newest language features, performance improvements, and extended support timelines.<br/>Upgrading to the latest LTS version ensures your application benefits from the most recent security enhancements and a longer support lifecycle.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+<div class="issue-section" data-domain="security">
+  <h2>Security <span class="badge-experimental" title="These issues were generated by AI and may contain inaccuracies or incomplete information. Please review carefully.">Experimental</span></h2>
+  <table class="issue-table">
+    <colgroup><col class="col-issue"/><col class="col-criticality"/><col class="col-storypoint"/></colgroup>
+    <thead><tr><th>Issue Category</th><th>Criticality</th><th>Story Point</th></tr></thead>
+    <tbody>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-0', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-0">&#x276F;</button> CWE-662: Improper Synchronization</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">8</td>
+    </tr>
+    <tr class="detail-row" id="row-security-0" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/BackupMessageProcessor.java">web/src/main/java/com/microsoft/migration/assets/service/BackupMessageProcessor.java</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product utilizes multiple threads or processes to allow temporary access to a shared resource that can only be exclusive to one process at a time, but it does not properly synchronize these actions, which might cause simultaneous accesses of this resource by multiple threads or processes.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-1', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-1">&#x276F;</button> CWE-820: Missing Synchronization</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">8</td>
+    </tr>
+    <tr class="detail-row" id="row-security-1" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product utilizes a shared resource in a concurrent manner but does not attempt to synchronize access to the resource.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-2', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-2">&#x276F;</button> CWE-789: Memory Allocation with Excessive Size Value</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-2" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java">worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product allocates memory based on an untrusted, large size value, but it does not ensure that the size is within expected limits, allowing arbitrary amounts of memory to be allocated.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-3', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-3">&#x276F;</button> CWE-778: Insufficient Logging</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-security-3" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java">web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java">web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>When a security-critical event occurs, the product either does not record the event or omits important details about the event when logging it.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-4', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-4">&#x276F;</button> CWE-772: Missing Release of Resource after Effective Lifetime</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-security-4" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product does not release a resource after its effective lifetime has ended, i.e., after the resource is no longer needed.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-5', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-5">&#x276F;</button> CWE-775: Missing Release of File Descriptor or Handle after Effective Lifetime</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-security-5" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product does not release a file descriptor or handle after its effective lifetime has ended, i.e., after the file descriptor/handle is no longer needed.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="potential" onclick="toggleRow('row-security-6', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-6">&#x276F;</button> CWE-99: Improper Control of Resource Identifiers (&#39;Resource Injection&#39;)</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-potential"></span>Potential</span></td>
+      <td class="sp-cell">3</td>
+    </tr>
+    <tr class="detail-row" id="row-security-6" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product receives input from an upstream component, but it does not restrict or incorrectly restricts the input before it is used as an identifier for a resource that may be outside the intended sphere of control.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-7', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-7">&#x276F;</button> CWE-22: Improper Limitation of a Pathname to a Restricted Directory (&#39;Path Traversal&#39;)</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">8</td>
+    </tr>
+    <tr class="detail-row" id="row-security-7" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java">web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-8', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-8">&#x276F;</button> CWE-259: Use of Hard-coded Password</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-8" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="scripts/startapp.sh">scripts/startapp.sh</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/resources/application.properties">web/src/main/resources/application.properties</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product contains a hard-coded password, which it uses for its own inbound authentication or for outbound communication to external components.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-9', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-9">&#x276F;</button> CWE-798: Use of Hard-coded Credentials</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-9" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="scripts/startapp.sh">scripts/startapp.sh</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/resources/application.properties">web/src/main/resources/application.properties</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product contains hard-coded credentials, such as a password or cryptographic key.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-10', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-10">&#x276F;</button> CWE-36: Absolute Path Traversal</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">5</td>
+    </tr>
+    <tr class="detail-row" id="row-security-10" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java">web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java</span></td></tr>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java">web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize absolute path sequences such as /abs/path that can resolve to a location that is outside of that directory.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    <tr class="issue-row" data-criticality="optional" onclick="toggleRow('row-security-11', this)" style="cursor:pointer;">
+      <td style="white-space:normal;"><div class="issue-title-cell"><button class="expand-btn" id="btn-row-security-11">&#x276F;</button> CWE-477: Use of Obsolete Function</div></td>
+      <td class="crit-cell"><span class="crit-label"><span class="crit-square crit-square-optional"></span>Optional</span></td>
+      <td class="sp-cell">1</td>
+    </tr>
+    <tr class="detail-row" id="row-security-11" style="display:none;">
+      <td colspan="3">
+        <div class="detail-content">
+          <div class="file-list">
+            <table><thead><tr><th>File</th></tr></thead><tbody>
+            <tr><td><span class="file-path" title="web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java">web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java</span></td></tr>
+            </tbody></table>
+          </div>
+          <div class="explanation-panel">
+            <h4>Explanation</h4>
+            <div><p>The code uses deprecated or obsolete functions, which suggests that the code has not been actively reviewed or maintained.</p></div>
+          </div>
+        </div>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+</div><!-- #tab-issues -->
+<div id="tab-arch" class="tab-panel">
+  <div class="fact-content"><h1 id="architecture-diagram">Architecture Diagram</h1>
+<p>The Assets Manager is a Java 8, Spring Boot application split into a server-rendered web module and an asynchronous image-processing worker. Both modules use profile-based storage adapters and share PostgreSQL metadata and RabbitMQ messaging.</p>
+<h2 id="application-architecture">Application Architecture</h2>
+<div class="mermaid">
+flowchart TD
+    subgraph Client["Client Layer"]
+        Browser["Web Browser"]
+    end
+    subgraph Web["Web Module - Spring Boot 2.7.18"]
+        MVC["Spring MVC Controllers"]
+        Views["Thymeleaf Views"]
+        Storage["Storage Service"]
+    end
+    subgraph Worker["Worker Module - Spring Boot 2.7.18"]
+        Listener["RabbitMQ Image Processing Listener"]
+        Thumbnail["Thumbnail Processing"]
+    end
+    subgraph Data["Data and Storage"]
+        JPA["Spring Data JPA and Hibernate"]
+        DB[("PostgreSQL")]
+        Local[("Local File System")]
+        S3[("AWS S3")]
+    end
+    subgraph Messaging["Messaging"]
+        Rabbit[("RabbitMQ image-processing queue")]
+    end
+
+    Browser -->|"HTTP requests"| MVC
+    MVC -->|"renders pages"| Views
+    MVC -->|"file operations"| Storage
+    Storage -->|"local profile"| Local
+    Storage -->|"default non-dev profile"| S3
+    Storage -->|"stores metadata"| JPA
+    JPA -->|"SQL persistence"| DB
+    Storage -->|"publishes image processing message"| Rabbit
+    Rabbit -->|"delivers message"| Listener
+    Listener -->|"generates thumbnails"| Thumbnail
+    Thumbnail -->|"dev profile"| Local
+    Thumbnail -->|"non-dev profile"| S3
+    Thumbnail -->|"updates image metadata"| JPA
+</div>
+<h3 id="technology-stack-summary">Technology Stack Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Layer</th><th>Technology</th><th>Version</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Runtime</td><td>Java</td><td>8</td><td>Application runtime</td></tr>
+<tr><td>Application framework</td><td>Spring Boot</td><td>2.7.18</td><td>Bootstraps the web and worker modules</td></tr>
+<tr><td>Presentation</td><td>Spring MVC and Thymeleaf</td><td>Spring Boot managed</td><td>Server-rendered file listing, upload, viewing, and deletion</td></tr>
+<tr><td>Messaging</td><td>Spring AMQP and RabbitMQ</td><td>Spring Boot managed; broker version not specified</td><td>Asynchronous image-processing messages</td></tr>
+<tr><td>Persistence</td><td>Spring Data JPA, Hibernate, and PostgreSQL JDBC driver</td><td>Spring Boot managed; PostgreSQL version not specified</td><td>Persists image metadata</td></tr>
+<tr><td>Object storage</td><td>AWS SDK for Java v2 S3 client</td><td>2.25.13</td><td>Stores originals and generated thumbnails in S3</td></tr>
+<tr><td>Local storage</td><td>Java NIO file system APIs</td><td>Java 8</td><td>Stores files locally when the <code>dev</code> profile is active</td></tr>
+</tbody></table></div>
+<h3 id="data-storage-external-services">Data Storage &amp; External Services</h3>
+<p>PostgreSQL stores image metadata in both modules. AWS S3 stores original files and thumbnails outside the <code>dev</code> profile; the <code>dev</code> profile instead uses a local directory whose default is <code>../storage</code>. RabbitMQ carries messages on the durable <code>image-processing</code> queue from the web module to the worker. The worker uses the message&#39;s storage type to process only files for its active storage adapter.</p>
+<h3 id="key-architectural-decisions">Key Architectural Decisions</h3>
+<ul>
+<li>The Maven multi-module build separates the server-rendered web application from the independently runnable background worker.</li>
+<li>Storage is selected by Spring profile: local file-system adapters are active in <code>dev</code>, while S3 adapters are active otherwise.</li>
+<li>Image processing is asynchronous; RabbitMQ messages decouple uploads from thumbnail generation.</li>
+</ul>
+<h2 id="component-relationships">Component Relationships</h2>
+<div class="mermaid">
+flowchart LR
+    subgraph Presentation["Presentation"]
+        HomeCtrl["HomeController"]
+        S3Ctrl["S3Controller"]
+    end
+    subgraph WebLogic["Web Storage Logic"]
+        StorageApi["StorageService"]
+        LocalStorage["LocalFileStorageService"]
+        S3Storage["AwsS3Service"]
+    end
+    subgraph WorkerLogic["Worker Processing"]
+        Processor["AbstractFileProcessingService"]
+        LocalProcessor["LocalFileProcessingService"]
+        S3Processor["S3FileProcessingService"]
+    end
+    subgraph DataAccess["Data Access"]
+        WebRepo["Web ImageMetadataRepository"]
+        WorkerRepo["Worker ImageMetadataRepository"]
+    end
+    subgraph Infrastructure["Infrastructure and Cross Cutting"]
+        WebMvc["WebMvcConfig"]
+        WebRabbit["Web RabbitConfig"]
+        WorkerRabbit["Worker RabbitConfig"]
+    end
+
+    HomeCtrl -->|"redirects to storage page"| S3Ctrl
+    S3Ctrl -->|"delegates storage operations"| StorageApi
+    StorageApi -.->|"implemented by"| LocalStorage
+    StorageApi -.->|"implemented by"| S3Storage
+    LocalStorage -->|"publishes processing message"| Processor
+    S3Storage -->|"publishes processing message"| Processor
+    Processor -.->|"extended by"| LocalProcessor
+    Processor -.->|"extended by"| S3Processor
+    S3Storage -->|"saves metadata"| WebRepo
+    S3Processor -->|"updates thumbnail metadata"| WorkerRepo
+    WebRabbit -->|"configures image message queue"| Processor
+    WorkerRabbit -->|"configures message listener"| Processor
+    WebMvc -.->|"intercepts storage requests"| S3Ctrl
+</div>
+<h3 id="component-inventory">Component Inventory</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Layer</th><th>Type</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>HomeController</td><td>Presentation</td><td>Spring MVC controller</td><td>Redirects the root request to the storage page</td></tr>
+<tr><td>S3Controller</td><td>Presentation</td><td>Spring MVC controller</td><td>Handles file listing, upload, viewing, and deletion requests</td></tr>
+<tr><td>StorageService</td><td>Web Storage Logic</td><td>Service interface</td><td>Defines the storage operations used by the web controller</td></tr>
+<tr><td>LocalFileStorageService</td><td>Web Storage Logic</td><td>Profile-specific service</td><td>Stores and retrieves files in the local file system and publishes processing messages</td></tr>
+<tr><td>AwsS3Service</td><td>Web Storage Logic</td><td>Profile-specific service</td><td>Stores and retrieves S3 objects, persists metadata, and publishes processing messages</td></tr>
+<tr><td>AbstractFileProcessingService</td><td>Worker Processing</td><td>RabbitMQ listener and abstract service</td><td>Consumes image messages and coordinates thumbnail generation and acknowledgements</td></tr>
+<tr><td>LocalFileProcessingService</td><td>Worker Processing</td><td>Profile-specific service</td><td>Processes local files and writes thumbnails to the local file system</td></tr>
+<tr><td>S3FileProcessingService</td><td>Worker Processing</td><td>Profile-specific service</td><td>Downloads S3 originals, uploads thumbnails, and updates metadata</td></tr>
+<tr><td>Web ImageMetadataRepository</td><td>Data Access</td><td>Spring Data JPA repository</td><td>Persists image metadata for the web module</td></tr>
+<tr><td>Worker ImageMetadataRepository</td><td>Data Access</td><td>Spring Data JPA repository</td><td>Updates image metadata after worker processing</td></tr>
+<tr><td>Web RabbitConfig</td><td>Infrastructure</td><td>Spring configuration</td><td>Declares the durable image queue, JSON converter, and manual acknowledgements</td></tr>
+<tr><td>Worker RabbitConfig</td><td>Infrastructure</td><td>Spring configuration</td><td>Declares the durable image queue, JSON converter, and manual acknowledgements</td></tr>
+<tr><td>WebMvcConfig</td><td>Infrastructure</td><td>Spring MVC configuration</td><td>Configures static resource caching and file-operation request logging</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<div id="tab-api" class="tab-panel">
+  <div class="fact-content"><h1 id="api-service-communication-contracts">API &amp; Service Communication Contracts</h1>
+<p>The application exposes seven browser-oriented HTTP endpoints from the web module and uses RabbitMQ for asynchronous image-processing work. It has no gateway or inter-service HTTP API.</p>
+<h2 id="service-catalog">Service Catalog</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Port</th><th>Category</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code> (<code>web</code> Maven module)</td><td>8080 (Spring Boot default; not explicitly configured)</td><td>API Layer</td><td>Serves the storage UI, file operations, and publishes image-processing messages. Uses Spring MVC, Thymeleaf, Spring AMQP, Spring Data JPA, and AWS SDK for S3.</td></tr>
+<tr><td><code>assets-manager-worker</code> (<code>worker</code> Maven module)</td><td>None (non-web process)</td><td>Business</td><td>Consumes image-processing messages and generates thumbnails. Uses Spring AMQP, Spring Data JPA, and AWS SDK for S3.</td></tr>
+</tbody></table></div>
+<p>RabbitMQ, PostgreSQL, and Amazon S3 are external dependencies, not independently deployable project modules. No Compose or Kubernetes service definitions were found.</p>
+<h2 id="api-endpoints-inventory">API Endpoints Inventory</h2>
+<p>All endpoints belong to <code>assets-manager-web</code>; no URL, header, or query-based API versioning was found.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Method</th><th>Path</th><th>Request Type</th><th>Response Type</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code> (<code>HomeController</code>)</td><td>GET</td><td><code>/</code></td><td>None</td><td>302 redirect to <code>/storage</code></td></tr>
+<tr><td><code>assets-manager-web</code> (<code>S3Controller</code>)</td><td>GET</td><td><code>/storage</code></td><td>None</td><td>Thymeleaf <code>list</code> view; model includes <code>List&lt;S3StorageItem&gt;</code></td></tr>
+<tr><td><code>assets-manager-web</code> (<code>S3Controller</code>)</td><td>GET</td><td><code>/storage/upload</code></td><td>None</td><td>Thymeleaf <code>upload</code> view</td></tr>
+<tr><td><code>assets-manager-web</code> (<code>S3Controller</code>)</td><td>POST</td><td><code>/storage/upload</code></td><td>Multipart form field <code>file</code> (<code>MultipartFile</code>)</td><td>302 redirect to <code>/storage</code> on success or <code>/storage/upload</code> on empty file or I/O error</td></tr>
+<tr><td><code>assets-manager-web</code> (<code>S3Controller</code>)</td><td>GET</td><td><code>/storage/view-page/{key}</code></td><td>Path parameter <code>key</code></td><td>Thymeleaf <code>view</code> page when found; otherwise 302 redirect to <code>/storage</code></td></tr>
+<tr><td><code>assets-manager-web</code> (<code>S3Controller</code>)</td><td>GET</td><td><code>/storage/view/{key}</code></td><td>Path parameter <code>key</code></td><td><code>InputStreamResource</code> with <code>application/octet-stream</code> and 200; 404 on I/O error</td></tr>
+<tr><td><code>assets-manager-web</code> (<code>S3Controller</code>)</td><td>POST</td><td><code>/storage/delete/{key}</code></td><td>Path parameter <code>key</code></td><td>302 redirect to <code>/storage</code></td></tr>
+</tbody></table></div>
+<p>The upload and delete handlers report outcomes through redirect flash messages rather than structured HTTP error DTOs.</p>
+<h2 id="management-observability-endpoints">Management &amp; Observability Endpoints</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Endpoint</th><th>Custom Metrics (if any)</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code></td><td>None identified; Spring Boot Actuator is not a declared dependency</td><td>None identified</td></tr>
+<tr><td><code>assets-manager-worker</code></td><td>None (non-web process); Spring Boot Actuator is not a declared dependency</td><td>None identified</td></tr>
+</tbody></table></div>
+<h2 id="dtos-contracts">DTOs &amp; Contracts</h2>
+<ul>
+<li><code>S3StorageItem</code> is the web module&#39;s mutable view model used to render the storage listing and object page. It is not a gateway aggregation DTO.</li>
+<li><code>ImageProcessingMessage</code> is the asynchronous RabbitMQ contract shared by web and worker code (separate module-local classes); it uses Lombok <code>@Data</code> and is mutable.</li>
+<li><code>ImageMetadata</code> is a mutable persistence entity, not an HTTP request or response DTO. Entity fields and persistence details belong in <code>data-architecture.md</code>.</li>
+<li>The application has no API gateway or gateway-level composition DTOs. The HTTP surface primarily returns Thymeleaf views, redirects, or a binary stream rather than JSON DTOs.</li>
+<li>No OpenAPI/Swagger, protobuf, or GraphQL specification was found. RabbitMQ messages use Spring AMQP&#39;s <code>Jackson2JsonMessageConverter</code>; no custom HTTP serialization configuration was identified.</li>
+</ul>
+<h2 id="communication-patterns">Communication Patterns</h2>
+<ul>
+<li><strong>Synchronous:</strong> The web controller calls <code>StorageService</code> within the web process. Storage operations call Amazon S3 and PostgreSQL directly; these are synchronous external calls. The worker accesses S3 and PostgreSQL while processing messages.</li>
+<li><strong>Asynchronous:</strong> Both storage implementations publish <code>ImageProcessingMessage</code> JSON messages to the durable RabbitMQ queue <code>image-processing</code>. The worker consumes messages, filters by <code>storageType</code>, generates a thumbnail, and acknowledges the delivery manually. In the non-<code>dev</code> profile it downloads/uploads through S3 and updates matching metadata; in <code>dev</code> it reads/writes local files.</li>
+<li><strong>Acknowledgement and retry:</strong> On processing success, the worker acknowledges the message. On failure it rejects without requeue (<code>basicNack(..., false, false)</code>); code comments expect a dead-letter route for delayed retry. No dead-letter exchange, retry queue, delay, or retry policy configuration was found in the project, so retry behavior depends on broker-side configuration. No application-level timeout, circuit breaker, or bulkhead policy was identified. The optional <code>backup</code> profile adds a web-module listener to the same queue and acknowledges messages after logging; it is not a configured worker fallback.</li>
+<li><strong>Discovery and gateway:</strong> No service registry, logical-name discovery, client-side load balancing, or API gateway was identified. RabbitMQ uses the configured broker host; the web and worker do not call each other over HTTP.</li>
+<li><strong>Startup dependencies:</strong> API operations depend on the configured storage and data services, and uploads also require RabbitMQ. No explicit startup ordering or readiness dependency configuration was found; see <code>configuration-inventory.md</code> for startup configuration details, if available.</li>
+<li><strong>Security posture:</strong> No API authentication or authorization mechanism, Spring Security configuration, or HTTPS/TLS configuration was found. The HTTP endpoints therefore have no application-level access control or transport-security configuration in this project.</li>
+</ul>
+<h2 id="service-technology-matrix">Service Technology Matrix</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Web</th><th>Data Access</th><th>Discovery</th><th>Gateway</th><th>Actuator</th><th>Cache</th><th>Metrics</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code></td><td>Spring MVC, Thymeleaf</td><td>Spring Data JPA</td><td>None</td><td>None</td><td>None identified</td><td>None identified</td><td>None identified</td></tr>
+<tr><td><code>assets-manager-worker</code></td><td>Non-web process</td><td>Spring Data JPA</td><td>None</td><td>None</td><td>None identified</td><td>None identified</td><td>None identified</td></tr>
+</tbody></table></div>
+<h2 id="service-communication-sequence">Service Communication Sequence</h2>
+<p>~~~mermaid</p>
+<p>sequenceDiagram</p>
+<p>    participant Client</p>
+<p>    participant Web as &quot;Assets Manager Web&quot;</p>
+<p>    participant Controller as &quot;S3 Controller&quot;</p>
+<p>    participant Storage as &quot;Storage Service&quot;</p>
+<p>    participant S3 as &quot;Amazon S3&quot;</p>
+<p>    participant DB as &quot;PostgreSQL&quot;</p>
+<p>    participant Queue as &quot;RabbitMQ image-processing&quot;</p>
+<p>    participant Worker as &quot;Assets Manager Worker&quot;</p>
+<p>    Client-&gt;&gt;Web: POST /storage/upload (MultipartFile)</p>
+<p>    Web-&gt;&gt;Controller: Route upload request</p>
+<p>    Controller-&gt;&gt;Storage: uploadObject(file)</p>
+<p>    Storage-&gt;&gt;S3: Store original (non-dev profile)</p>
+<p>    S3--&gt;&gt;Storage: Store result</p>
+<p>    Storage--&gt;&gt;Queue: Publish ImageProcessingMessage (JSON, async)</p>
+<p>    Storage-&gt;&gt;DB: Save ImageMetadata</p>
+<p>    Storage--&gt;&gt;Controller: Upload complete</p>
+<p>    Controller--&gt;&gt;Client: 302 redirect to /storage</p>
+<p>    Queue--&gt;&gt;Worker: Deliver ImageProcessingMessage</p>
+<p>    Worker-&gt;&gt;Worker: Check storageType</p>
+<p>    Worker-&gt;&gt;S3: Download original (non-dev profile)</p>
+<p>    S3--&gt;&gt;Worker: Original image</p>
+<p>    Worker-&gt;&gt;Worker: Generate thumbnail</p>
+<p>    Worker-&gt;&gt;S3: Upload thumbnail</p>
+<p>    S3--&gt;&gt;Worker: Thumbnail stored</p>
+<p>    Worker-&gt;&gt;DB: Update thumbnail metadata</p>
+<p>    alt Processing succeeds</p>
+<p>        Worker--&gt;&gt;Queue: Manual acknowledgement</p>
+<p>    else Processing fails</p>
+<p>        Worker--&gt;&gt;Queue: Reject without requeue</p>
+<p>        Note over Queue,Worker: Delayed retry depends on broker-side dead-letter configuration; none found in project</p>
+<p>    end</p>
+<p>~~~</p>
+</div>
+</div>
+<div id="tab-config" class="tab-panel">
+  <div class="fact-content"><h1 id="configuration-externalized-settings-inventory">Configuration &amp; Externalized Settings Inventory</h1>
+<p>The project has two Maven modules with one <code>application.properties</code> file each, a shared Maven parent, and local/Azure startup scripts. Runtime selection is profile-based; credentials are configured as properties, with no external secret store or centralized configuration service detected.</p>
+<h2 id="configuration-sources">Configuration Sources</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Source</th><th>Type</th><th>Path/Location</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Maven parent</td><td>Build and Java target configuration</td><td><code>pom.xml</code></td><td>Declares Spring Boot parent, Java version, and <code>web</code>/<code>worker</code> modules.</td></tr>
+<tr><td>Web application properties</td><td>Spring Boot properties</td><td><code>web/src/main/resources/application.properties</code></td><td>Includes AWS S3, RabbitMQ, PostgreSQL, JPA, and multipart settings. Sensitive values are masked below.</td></tr>
+<tr><td>Worker application properties</td><td>Spring Boot properties</td><td><code>worker/src/main/resources/application.properties</code></td><td>Includes AWS S3, RabbitMQ, PostgreSQL, and JPA settings. Sensitive values are masked below.</td></tr>
+<tr><td>Module POMs</td><td>Build and dependency configuration</td><td><code>web/pom.xml</code>, <code>worker/pom.xml</code></td><td>Declare module dependencies and AWS SDK version.</td></tr>
+<tr><td>Maven Wrapper</td><td>Build tool distribution</td><td><code>.mvn/wrapper/maven-wrapper.properties</code></td><td>Maven Wrapper 3.3.2 downloads Maven 3.9.9.</td></tr>
+<tr><td>Local startup scripts</td><td>Runtime provisioning and launch</td><td><code>scripts/startapp.sh</code>, <code>scripts/startapp.cmd</code></td><td>Start PostgreSQL and RabbitMQ containers and launch both modules with the <code>dev</code> profile.</td></tr>
+<tr><td>Azure deployment scripts</td><td>Deployment-time configuration</td><td><code>scripts/deploy-to-azure.sh</code>, <code>scripts/deploy-to-azure.cmd</code></td><td>Create Azure resources, Dockerfiles, and Container Apps; set Azure and database environment variables.</td></tr>
+<tr><td>External configuration repository/service</td><td>Not detected</td><td>—</td><td>No Spring Cloud Config, Azure App Configuration, AWS AppConfig, Consul, or external configuration repository reference found.</td></tr>
+<tr><td>Secret store</td><td>Not detected</td><td>—</td><td>No Key Vault, HashiCorp Vault, AWS Secrets Manager, or encrypted-property integration found.</td></tr>
+<tr><td>Container/orchestrator manifests</td><td>Not present</td><td>—</td><td>No checked-in Dockerfile, Compose file, Kubernetes manifest, ConfigMap, or Secret manifest. Deployment scripts generate Dockerfiles.</td></tr>
+</tbody></table></div>
+<h2 id="build-profiles">Build Profiles</h2>
+<p>No Maven <code>&lt;profiles&gt;</code> or profile-specific dependency resolution were found. Both modules inherit Spring Boot&#39;s managed dependency versions and use the Spring Boot Maven plugin.</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation</th><th>Purpose</th><th>Key Dependencies/Plugins</th></tr></thead><tbody>
+<tr><td>None (no named Maven profiles)</td><td>No profile activation</td><td>Builds use the standard Maven lifecycle for the parent and both modules.</td><td>Spring Boot Maven plugin in each module; dependency versions managed by Spring Boot.</td></tr>
+</tbody></table></div>
+<h2 id="runtime-profiles">Runtime Profiles</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Profile</th><th>Activation Method</th><th>Config Files</th><th>Key Overrides</th></tr></thead><tbody>
+<tr><td><code>dev</code></td><td>Explicitly passed by <code>scripts/startapp.sh</code> and <code>scripts/startapp.cmd</code> as <code>-Dspring-boot.run.profiles=dev</code>; not set as a global default.</td><td>Module <code>application.properties</code> files</td><td>Selects local file storage/processing implementations. <code>local.storage.directory</code> defaults in code to <code>../storage</code>.</td></tr>
+<tr><td><code>!dev</code> (non-<code>dev</code>)</td><td>Implicit when <code>dev</code> is not active.</td><td>Module <code>application.properties</code> files</td><td>Selects S3 storage/processing implementations.</td></tr>
+<tr><td><code>backup</code></td><td>Must be explicitly activated; no activation in the checked-in launch scripts.</td><td>Web module <code>application.properties</code></td><td>Enables the web module&#39;s backup message processor.</td></tr>
+<tr><td>Azure deployment</td><td>No Spring profile is explicitly set by the deployment scripts.</td><td>Module <code>application.properties</code> plus Container App environment variables</td><td>The default non-<code>dev</code> profile applies. The scripts provide Azure variables and PostgreSQL connection variables; the current application properties and dependencies still configure AWS S3 and RabbitMQ.</td></tr>
+</tbody></table></div>
+<p>Profile-specific <code>application-{profile}.properties</code> files and <code>spring.profiles.active</code> defaults were not found. The local scripts activate only <code>dev</code>; no profile composition is configured there.</p>
+<h2 id="properties-inventory">Properties Inventory</h2>
+<h3 id="web-module"><code>web</code> module</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Property Key</th><th>Default</th><th>Profiles</th><th>Source</th></tr></thead><tbody>
+<tr><td><code>spring.application.name</code></td><td><code>assets-manager</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>aws.accessKey</code></td><td>Placeholder (<code>your-access-key</code>)</td><td>All; used by S3 configuration outside <code>dev</code></td><td><code>web/src/main/resources/application.properties</code>; expected credential input</td></tr>
+<tr><td><code>aws.secretKey</code></td><td><code>[MASKED]</code> (placeholder in source)</td><td>All; sensitive</td><td><code>web/src/main/resources/application.properties</code>; no external secret resolver</td></tr>
+<tr><td><code>aws.region</code></td><td><code>us-east-1</code></td><td>All; used by S3 configuration outside <code>dev</code></td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>aws.s3.bucket</code></td><td>Placeholder (<code>your-bucket-name</code>)</td><td>All; used by S3 service outside <code>dev</code></td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.servlet.multipart.max-file-size</code></td><td><code>10MB</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.servlet.multipart.max-request-size</code></td><td><code>10MB</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.rabbitmq.host</code></td><td><code>localhost</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code>; can be overridden by standard Spring environment-variable binding</td></tr>
+<tr><td><code>spring.rabbitmq.port</code></td><td><code>5672</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code>; can be overridden by standard Spring environment-variable binding</td></tr>
+<tr><td><code>spring.rabbitmq.username</code></td><td><code>guest</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code>; can be overridden by standard Spring environment-variable binding</td></tr>
+<tr><td><code>spring.rabbitmq.password</code></td><td><code>[MASKED]</code></td><td>All; sensitive</td><td><code>web/src/main/resources/application.properties</code>; no external secret resolver</td></tr>
+<tr><td><code>spring.datasource.url</code></td><td><code>jdbc:postgresql://localhost:5432/assets_manager</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code>; Azure deployment script maps the Spring property to <code>SPRING_DATASOURCE_URL</code></td></tr>
+<tr><td><code>spring.datasource.username</code></td><td><code>postgres</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code>; Azure deployment script maps the Spring property to <code>SPRING_DATASOURCE_USERNAME</code></td></tr>
+<tr><td><code>spring.datasource.password</code></td><td><code>[MASKED]</code></td><td>All; sensitive</td><td><code>web/src/main/resources/application.properties</code>; no external secret resolver</td></tr>
+<tr><td><code>spring.jpa.hibernate.ddl-auto</code></td><td><code>update</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.jpa.properties.hibernate.dialect</code></td><td><code>org.hibernate.dialect.PostgreSQLDialect</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.jpa.show-sql</code></td><td><code>true</code></td><td>All</td><td><code>web/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>local.storage.directory</code></td><td><code>../storage</code> (code-level default)</td><td><code>dev</code></td><td><code>@Value</code> default in <code>web/.../LocalFileStorageService.java</code>; no property entry in the properties file</td></tr>
+</tbody></table></div>
+<h3 id="worker-module"><code>worker</code> module</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Property Key</th><th>Default</th><th>Profiles</th><th>Source</th></tr></thead><tbody>
+<tr><td><code>spring.application.name</code></td><td><code>assets-manager-worker</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>aws.accessKeyId</code></td><td>Placeholder (<code>your-access-key-Id</code>)</td><td>All; used by S3 configuration</td><td><code>worker/src/main/resources/application.properties</code>; expected credential input</td></tr>
+<tr><td><code>aws.secretKey</code></td><td><code>[MASKED]</code> (placeholder in source)</td><td>All; sensitive</td><td><code>worker/src/main/resources/application.properties</code>; no external secret resolver</td></tr>
+<tr><td><code>aws.region</code></td><td><code>us-east-1</code></td><td>All; used by S3 configuration</td><td><code>worker/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>aws.s3.bucket</code></td><td>Placeholder (<code>your-bucket-name</code>)</td><td>All; used by S3 processing outside <code>dev</code></td><td><code>worker/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.rabbitmq.host</code></td><td><code>localhost</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code>; can be overridden by standard Spring environment-variable binding</td></tr>
+<tr><td><code>spring.rabbitmq.port</code></td><td><code>5672</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code>; can be overridden by standard Spring environment-variable binding</td></tr>
+<tr><td><code>spring.rabbitmq.username</code></td><td><code>guest</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code>; can be overridden by standard Spring environment-variable binding</td></tr>
+<tr><td><code>spring.rabbitmq.password</code></td><td><code>[MASKED]</code></td><td>All; sensitive</td><td><code>worker/src/main/resources/application.properties</code>; no external secret resolver</td></tr>
+<tr><td><code>spring.datasource.url</code></td><td><code>jdbc:postgresql://localhost:5432/assets_manager</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code>; Azure deployment script supplies the corresponding <code>SPRING_DATASOURCE_URL</code></td></tr>
+<tr><td><code>spring.datasource.username</code></td><td><code>postgres</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code>; Azure deployment script supplies the corresponding <code>SPRING_DATASOURCE_USERNAME</code></td></tr>
+<tr><td><code>spring.datasource.password</code></td><td><code>[MASKED]</code></td><td>All; sensitive</td><td><code>worker/src/main/resources/application.properties</code>; no external secret resolver</td></tr>
+<tr><td><code>spring.jpa.hibernate.ddl-auto</code></td><td><code>update</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>spring.jpa.properties.hibernate.dialect</code></td><td><code>org.hibernate.dialect.PostgreSQLDialect</code></td><td>All</td><td><code>worker/src/main/resources/application.properties</code></td></tr>
+<tr><td><code>local.storage.directory</code></td><td><code>../storage</code> (code-level default)</td><td><code>dev</code></td><td><code>@Value</code> default in <code>worker/.../LocalFileProcessingService.java</code>; no property entry in the properties file</td></tr>
+</tbody></table></div>
+<p>Spring&#39;s standard environment-variable binding can override Spring properties, including <code>SPRING_RABBITMQ_<em></code> and <code>SPRING_DATASOURCE_</em></code>. The Azure scripts explicitly set the datasource URL and username for both apps; no explicit property placeholders such as <code>${ENV_VAR}</code> occur in the application property files. The web module uses <code>aws.accessKey</code>, while the worker uses <code>aws.accessKeyId</code>.</p>
+<h2 id="startup-parameters-resource-requirements">Startup Parameters &amp; Resource Requirements</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>JVM/Runtime Options</th><th>Memory</th><th>Instance Count</th></tr></thead><tbody>
+<tr><td>Web module (local)</td><td><code>spring-boot:run</code>; <code>-Dspring.pid.file=.../pids/web.pid</code>; <code>-Dspring-boot.run.profiles=dev</code>; no heap options specified</td><td>Not specified</td><td>One process launched by the local script</td></tr>
+<tr><td>Worker module (local)</td><td><code>spring-boot:run</code>; <code>-Dspring.pid.file=.../pids/worker.pid</code>; <code>-Dspring-boot.run.profiles=dev</code>; no heap options specified</td><td>Not specified</td><td>One process launched by the local script</td></tr>
+<tr><td>Web Container App</td><td>Generated image uses <code>eclipse-temurin:21-jre-alpine</code>; entrypoint <code>java -jar app.jar</code>; port <code>8080</code>; no heap options or CPU/memory limits specified</td><td>Not specified</td><td>Minimum 1, maximum 3 replicas</td></tr>
+<tr><td>Worker Container App</td><td>Generated image uses <code>eclipse-temurin:21-jre-alpine</code>; entrypoint <code>java -jar app.jar</code>; no heap options or CPU/memory limits specified</td><td>Not specified</td><td>Minimum 1, maximum 3 replicas</td></tr>
+</tbody></table></div>
+<h2 id="startup-dependency-chain">Startup Dependency Chain</h2>
+<ol>
+<li>Local scripts start PostgreSQL (<code>postgres:latest</code>) and RabbitMQ (<code>rabbitmq:management</code>) containers, then wait a fixed 10 seconds. No container health checks or readiness polling are configured.</li>
+<li>After the fixed delay, the web module and worker module are launched concurrently. Both use the local PostgreSQL and RabbitMQ endpoints configured in their <code>application.properties</code>.</li>
+<li>In the Azure scripts, PostgreSQL Flexible Server, Service Bus, and Storage are provisioned before the Container Apps. PostgreSQL connection configuration is created for the web app and its URL/username are passed to both apps.</li>
+<li>The Azure scripts do not configure application readiness probes or startup wait/retry settings. They create Service Bus and Azure Storage resources, but the current module properties and dependencies still reference RabbitMQ and AWS S3; those Azure resources are not wired to the current application configuration.</li>
+</ol>
+<h2 id="secrets-sensitive-configuration">Secrets &amp; Sensitive Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Secret Reference</th><th>Type</th><th>Storage (masked)</th></tr></thead><tbody>
+<tr><td><code>web</code>: <code>aws.secretKey</code></td><td>AWS credential</td><td><code>application.properties</code> placeholder; <code>[MASKED]</code>; no secret-store reference</td></tr>
+<tr><td><code>worker</code>: <code>aws.secretKey</code></td><td>AWS credential</td><td><code>application.properties</code> placeholder; <code>[MASKED]</code>; no secret-store reference</td></tr>
+<tr><td><code>web</code>: <code>spring.rabbitmq.password</code></td><td>RabbitMQ credential</td><td><code>application.properties</code>; <code>[MASKED]</code></td></tr>
+<tr><td><code>worker</code>: <code>spring.rabbitmq.password</code></td><td>RabbitMQ credential</td><td><code>application.properties</code>; <code>[MASKED]</code></td></tr>
+<tr><td><code>web</code>: <code>spring.datasource.password</code></td><td>PostgreSQL credential</td><td><code>application.properties</code>; <code>[MASKED]</code></td></tr>
+<tr><td><code>worker</code>: <code>spring.datasource.password</code></td><td>PostgreSQL credential</td><td><code>application.properties</code>; <code>[MASKED]</code></td></tr>
+<tr><td>Local PostgreSQL container password</td><td>PostgreSQL credential</td><td>Hard-coded in local startup scripts; value omitted</td></tr>
+<tr><td>Azure Storage account key</td><td>Provisioning credential</td><td>Retrieved by deployment script for container creation; not configured as an application secret</td></tr>
+</tbody></table></div>
+<h3 id="secrets-provisioning-workflow">Secrets Provisioning Workflow</h3>
+<p>No Key Vault, Vault, AWS Secrets Manager, encrypted-property mechanism, or deployment secret-binding workflow is configured for the current application&#39;s AWS and RabbitMQ credentials. The properties files contain credential placeholders or masked values and must be supplied through a secure external mechanism before those integrations can authenticate. The local startup scripts use a fixed demo PostgreSQL credential and do not provide a production secret mechanism.</p>
+<p>The Azure deployment scripts create one user-assigned managed identity and assign Storage Blob Data Contributor, Azure Service Bus Data Owner, and AcrPull roles. They set <code>AZURE_CLIENT_ID</code>, Azure Storage identifiers, and the Service Bus namespace on both Container Apps, and use an Azure Service Connector to retrieve datasource URL and username values for both apps. The scripts do not configure Key Vault access or supply an AWS S3 credential or RabbitMQ connection. The current modules still declare AWS S3 and RabbitMQ configuration; Azure identity and service variables alone do not replace those property sources.</p>
+<h2 id="feature-flags">Feature Flags</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Flag Name</th><th>Default</th><th>Controlled By</th></tr></thead><tbody>
+<tr><td><code>dev</code> profile</td><td>Inactive unless explicitly activated; local startup scripts activate it</td><td><code>-Dspring-boot.run.profiles=dev</code>; selects local storage implementations</td></tr>
+<tr><td>Non-<code>dev</code> storage profile</td><td>Active when <code>dev</code> is not active</td><td>Spring <code>@Profile(&quot;!dev&quot;)</code>; selects S3 implementations</td></tr>
+<tr><td><code>backup</code> profile</td><td>Inactive unless explicitly activated</td><td>Spring <code>@Profile(&quot;backup&quot;)</code> on the web backup message processor</td></tr>
+</tbody></table></div>
+<p>No dedicated feature-flag framework, remote flag service, A/B configuration, or <code>@ConditionalOnProperty</code> toggle was found.</p>
+<h2 id="framework-runtime-versions">Framework &amp; Runtime Versions</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Component</th><th>Version</th><th>Source</th></tr></thead><tbody>
+<tr><td>Spring Boot</td><td><code>2.7.18</code></td><td>Parent version in root <code>pom.xml</code></td></tr>
+<tr><td>Java compilation target</td><td><code>8</code></td><td><code>&lt;java.version&gt;</code> in root <code>pom.xml</code></td></tr>
+<tr><td>Java runtime in generated Azure images</td><td>Eclipse Temurin <code>21-jre-alpine</code></td><td>Dockerfile content emitted by deployment scripts</td></tr>
+<tr><td>AWS SDK for Java v2 (S3)</td><td><code>2.25.13</code></td><td><code>aws-sdk.version</code> in each module POM</td></tr>
+<tr><td>Spring AMQP, Spring Data JPA, PostgreSQL JDBC driver, Hibernate, Jackson</td><td>Managed by Spring Boot dependency management; individual versions not pinned in module POMs</td><td>Module POMs and Spring Boot parent</td></tr>
+<tr><td>Maven Wrapper</td><td><code>3.3.2</code></td><td><code>.mvn/wrapper/maven-wrapper.properties</code></td></tr>
+<tr><td>Maven distribution</td><td><code>3.9.9</code></td><td><code>.mvn/wrapper/maven-wrapper.properties</code></td></tr>
+<tr><td>PostgreSQL container (local)</td><td><code>latest</code> tag</td><td><code>scripts/startapp.sh</code>, <code>scripts/startapp.cmd</code></td></tr>
+<tr><td>RabbitMQ container (local)</td><td><code>management</code> tag; no fixed version</td><td><code>scripts/startapp.sh</code>, <code>scripts/startapp.cmd</code></td></tr>
+</tbody></table></div>
+<p>&gt; Note: The Azure scripts generate Java 21 container images while the Maven build declares Java 8 as its compilation target. The deployment scripts also provision Azure Service Bus and Storage, whereas the current modules&#39; configuration declares RabbitMQ and AWS S3.</p>
+</div>
+</div>
+<div id="tab-workflows" class="tab-panel">
+  <div class="fact-content"><h1 id="core-business-workflows">Core Business Workflows</h1>
+<p>이 애플리케이션은 사용자가 이미지 파일을 저장하고 조회하며, 비동기 작업으로 썸네일을 생성하도록 지원합니다. 개발 프로필에서는 로컬 파일 시스템을, 그 외 프로필에서는 Amazon S3를 사용합니다.</p>
+<h2 id="domain-entities">Domain Entities</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Service / Bounded Context</th><th>Description</th><th>Key Relationships</th></tr></thead><tbody>
+<tr><td>Stored Image</td><td>Web / Asset Storage</td><td>사용자가 업로드하고 조회 또는 삭제하는 원본 이미지입니다.</td><td>이미지마다 선택된 저장소에 원본 파일이 있으며, 처리 완료 후 썸네일이 추가될 수 있습니다.</td></tr>
+<tr><td>Image Metadata</td><td>Web and Worker / Asset Catalog</td><td>S3에 저장된 이미지와 업로드&#183;썸네일 정보를 연결하는 카탈로그 항목입니다.</td><td>S3 객체 키를 원본 및 썸네일 객체와 연결합니다. 로컬 저장 프로필에서는 사용하지 않습니다.</td></tr>
+<tr><td>Image Processing Request</td><td>Web to Worker / Image Processing</td><td>원본 객체의 키, 저장소 유형 등 썸네일 작업에 필요한 정보를 전달하는 메시지입니다.</td><td>저장된 원본 이미지를 참조하고 해당 저장소 유형의 작업자가 처리합니다.</td></tr>
+<tr><td>Thumbnail</td><td>Worker / Image Processing</td><td>원본 이미지를 축소&#183;보정한 파생 이미지입니다.</td><td>원본 이미지의 키를 바탕으로 생성되며, S3에서는 해당 이미지의 메타데이터에도 키와 URL이 기록됩니다.</td></tr>
+</tbody></table></div>
+<h2 id="service-to-domain-mapping">Service-to-Domain Mapping</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Domain Context</th><th>Owned Entities</th><th>External Dependencies</th></tr></thead><tbody>
+<tr><td><code>web</code></td><td>Asset Storage, Asset Catalog</td><td>Stored Image, Image Metadata, Image Processing Request</td><td>로컬 파일 시스템 또는 S3, RabbitMQ, PostgreSQL</td></tr>
+<tr><td><code>worker</code></td><td>Image Processing</td><td>Thumbnail, Image Metadata 갱신</td><td>로컬 파일 시스템 또는 S3, RabbitMQ, PostgreSQL</td></tr>
+</tbody></table></div>
+<p><code>web</code>과 <code>worker</code>는 별도 Maven 모듈이며, 하나의 <code>image-processing</code> RabbitMQ 큐로 비동기 통신합니다. 원본 파일은 선택된 파일 저장소의 원본이며, S3 모드의 메타데이터는 양 모듈이 같은 PostgreSQL 저장소에서 읽고 씁니다. 로컬 모드에서는 이미지와 썸네일이 로컬 파일 시스템에 저장되고 메타데이터 카탈로그는 갱신되지 않습니다. 각 저장소 유형의 작업자가 해당 유형의 메시지만 처리하고, 다른 유형의 메시지는 성공적으로 처리된 것으로 확인합니다.</p>
+<h2 id="primary-workflows">Primary Workflows</h2>
+<h3 id="workflow-1">Workflow 1: 이미지 업로드 및 썸네일 생성</h3>
+<ol>
+<li>사용자가 <code>POST /storage/upload</code>로 파일을 제출합니다. 컨트롤러는 빈 파일을 거부하고 <code>StorageService</code>에 저장을 요청합니다.</li>
+<li>활성 프로필에 따라 서비스가 파일을 저장합니다. 개발 프로필에서는 원래 파일 이름을 사용하고 상대 경로 구성 요소를 거부합니다. 그 외 프로필에서는 UUID 접두사가 붙은 S3 객체 키를 생성합니다.</li>
+<li>저장 후 서비스는 키, 콘텐츠 유형, 저장소 유형, 크기를 담은 처리 요청을 <code>image-processing</code> 큐에 게시합니다. S3 모드에서는 이어서 이미지 메타데이터도 저장합니다.</li>
+<li>작업자는 메시지의 저장소 유형이 자신이 담당하는 유형과 일치하는지 확인합니다. 일치하면 원본을 가져와 최대 변 길이 600픽셀을 기준으로 축소하고 보정한 뒤 썸네일을 저장합니다.</li>
+<li>S3 모드에서는 작업자가 기존 이미지 메타데이터에 썸네일 키와 URL을 반영합니다. 로컬 모드에서는 파일 시스템에 썸네일을 저장합니다.</li>
+<li>처리가 성공하면 메시지를 확인(ack)합니다. 예외가 발생하면 거부(nack)하며 재큐잉하지 않습니다. 주석에는 dead-letter exchange를 통한 지연 재시도가 언급되어 있지만, 코드의 큐 정의만으로는 해당 라우팅이 설정되는지 확인할 수 없습니다.</li>
+</ol>
+<h3 id="workflow-2">Workflow 2: 이미지 탐색, 조회 및 삭제</h3>
+<p>사용자가 <code>GET /storage</code>로 저장 항목을 탐색하면 활성 저장 서비스가 파일 시스템 또는 S3의 항목을 반환합니다. S3 모드에서는 업로드 시각을 메타데이터에서 가져오고, 메타데이터가 없으면 S3의 최종 수정 시각을 사용합니다. 사용자는 목록에서 항목을 열거나 다운로드할 수 있으며, 삭제를 요청하면 서비스는 원본과 썸네일을 제거하고 S3 모드에서는 연결된 메타데이터도 삭제합니다. 삭제 성공 또는 실패에 따라 화면에 결과 메시지를 표시합니다.</p>
+<h2 id="cross-service-data-flows">Cross-Service Data Flows</h2>
+<p>이미지 처리 흐름은 <code>web</code> 모듈이 원본을 저장하고 RabbitMQ 메시지를 발행한 뒤 <code>worker</code> 모듈이 이를 소비하는 비동기 방식입니다. 메시지에는 파일 본문이 아니라 원본 키, 콘텐츠 유형, 저장소 유형, 크기가 포함되므로 작업자는 같은 저장소에서 원본을 읽어야 합니다. 작업자는 메시지 유형이 자신과 다르면 처리하지 않고 확인하므로 로컬 및 S3 모드의 작업자가 같은 큐를 공유할 수 있습니다.</p>
+<p>S3에서는 업로드 서비스가 PostgreSQL에 기본 메타데이터를 기록하고 작업자가 썸네일 생성 후 같은 항목을 갱신합니다. 파일 저장, 큐 발행, 메타데이터 저장은 하나의 원자적 트랜잭션으로 묶여 있지 않아 단계 중 실패하면 객체, 메시지, 메타데이터 사이에 일시적 또는 지속적인 불일치가 생길 수 있습니다. 로컬 모드에서는 파일 시스템이 원본과 썸네일의 기준 저장소이며 DB 메타데이터 흐름은 없습니다. 서비스 간 호출의 회로 차단기나 대체 응답 경로는 확인되지 않았습니다.</p>
+<h2 id="business-workflow-sequence">Business Workflow Sequence</h2>
+<div class="mermaid">
+sequenceDiagram
+    participant User as "User"
+    participant Web as "Web application"
+    participant Storage as "Selected storage"
+    participant Queue as "Image processing queue"
+    participant Worker as "Worker"
+    participant Catalog as "Image metadata"
+
+    User->>Web: Submit an image
+    Web->>Web: Reject an empty upload
+    alt Development profile
+        Web->>Storage: Save file using cleaned filename
+    else Other profiles
+        Web->>Storage: Save file under generated S3 key
+    end
+    Storage-->>Web: Stored object key
+    Web->>Queue: Publish key, content type, storage type, and size
+    opt S3 storage
+        Web->>Catalog: Save image metadata
+    end
+    Web-->>User: Report upload success
+    Queue->>Worker: Deliver processing request
+    alt Worker storage type matches request
+        Worker->>Storage: Download original image
+        Worker->>Worker: Resize and sharpen thumbnail
+        Worker->>Storage: Save thumbnail
+        opt S3 storage
+            Worker->>Catalog: Update thumbnail key and URL
+        end
+        Worker-->>Queue: Acknowledge successful processing
+    else Worker storage type does not match
+        Worker-->>Queue: Acknowledge without processing
+    end
+    Note over Worker,Queue: On processing error the worker rejects without requeue; dead-letter routing is not confirmed by the queue definition.
+</div>
+<h2 id="business-rules-decision-logic">Business Rules &amp; Decision Logic</h2>
+<ul>
+<li><strong>Upload validation:</strong> The web controller rejects empty uploads. In local storage, the service cleans the submitted filename and rejects names containing <code>..</code>. The servlet multipart configuration limits a file to 10 MB and a request to 10 MB.</li>
+<li><strong>Storage selection:</strong> The <code>dev</code> profile selects local storage and local file processing; other profiles select S3 storage and S3 file processing.</li>
+<li><strong>Object identity:</strong> S3 object keys receive a UUID prefix; local objects use the cleaned submitted filename. The thumbnail key is derived by inserting <code>_thumbnail</code> before the file extension.</li>
+<li><strong>Thumbnail processing:</strong> Only a worker whose storage type matches the message processes it. The generated thumbnail preserves aspect ratio with a maximum dimension of 600 pixels, uses progressive scaling, and applies sharpening.</li>
+<li><strong>Metadata lifecycle:</strong> S3 uploads create metadata; thumbnail completion adds thumbnail details; deletion removes the metadata entry. Local storage does not persist this catalog information.</li>
+<li><strong>Deletion behavior:</strong> The storage service deletes the original and attempts to delete its derived thumbnail. The web controller reports operation success or failure to the user.</li>
+<li><strong>State and consistency:</strong> There is no explicit business state machine or transaction spanning storage, RabbitMQ, and PostgreSQL. Thumbnail availability is asynchronous and may lag behind a successful upload.</li>
+<li><strong>Message handling:</strong> Successful processing and storage-type mismatches are acknowledged. Processing errors are rejected without requeue; the actual dead-letter or retry behavior depends on broker configuration not shown in the project code.</li>
+<li><strong>Authorization and audit:</strong> No business-level authorization or durable audit trail was identified in the inspected workflow code.</li>
+</ul>
+</div>
+</div>
+<div id="tab-deps" class="tab-panel">
+  <div class="fact-content"><h1 id="dependency-map">Dependency Map</h1>
+<p>The <code>assets-manager</code> Maven project contains 18 declared dependency entries across its <code>web</code> and <code>worker</code> modules: 11 unique non-test artifacts and one unique test artifact.</p>
+<h2 id="dependencies">Dependencies</h2>
+<div class="mermaid">
+flowchart LR
+    App["assets-manager"]
+    BootParent["Spring Boot parent BOM 2.7.18"]
+    AwsManagement["AWS SDK S3 version property 2.25.13"]
+
+    subgraph Web["Web Frameworks"]
+        Thymeleaf["Spring Boot Thymeleaf (web) v2.7.18"]
+        SpringWeb["Spring Boot Web (web) v2.7.18"]
+        SpringCore["Spring Boot Starter (worker) v2.7.18"]
+    end
+    subgraph Database["Database and ORM"]
+        Jpa["Spring Boot Data JPA (web, worker) v2.7.18"]
+        PostgreSQL["PostgreSQL JDBC (web, worker, runtime) managed by BOM"]
+    end
+    subgraph Messaging["Messaging"]
+        Amqp["Spring Boot AMQP (web, worker) v2.7.18"]
+    end
+    subgraph Storage["Cloud Storage"]
+        S3["AWS SDK S3 (web, worker) v2.25.13"]
+    end
+    subgraph Utilities["Utilities"]
+        Lombok["Lombok (web, worker) managed by BOM"]
+        Devtools["Spring Boot DevTools (web, runtime) v2.7.18"]
+        ConfigProcessor["Spring Boot Configuration Processor (web) v2.7.18"]
+        Jackson["Jackson Databind (worker) managed by BOM"]
+    end
+
+    App -->|"web"| Web
+    App -->|"database"| Database
+    App -->|"messaging"| Messaging
+    App -->|"object storage"| Storage
+    App -->|"utilities"| Utilities
+    BootParent -.-> Thymeleaf
+    BootParent -.-> SpringWeb
+    BootParent -.-> SpringCore
+    BootParent -.-> Jpa
+    BootParent -.-> PostgreSQL
+    BootParent -.-> Amqp
+    BootParent -.-> Lombok
+    BootParent -.-> Devtools
+    BootParent -.-> ConfigProcessor
+    BootParent -.-> Jackson
+    AwsManagement -.-> S3
+</div>
+<h3 id="dependency-summary">Dependency Summary</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Category</th><th>Count</th><th>Key Libraries</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Web Frameworks</td><td>3</td><td>Spring Boot Thymeleaf, Web, Starter 2.7.18</td><td>Thymeleaf and Web are used by <code>web</code>; the base starter is used by <code>worker</code>.</td></tr>
+<tr><td>Database and ORM</td><td>2</td><td>Spring Boot Data JPA 2.7.18, PostgreSQL JDBC</td><td>Both modules declare both dependencies; PostgreSQL is runtime-scoped.</td></tr>
+<tr><td>Messaging</td><td>1</td><td>Spring Boot AMQP 2.7.18</td><td>Declared by both modules.</td></tr>
+<tr><td>Cloud Storage</td><td>1</td><td>AWS SDK S3 2.25.13</td><td>Declared by both modules and managed through module dependency management.</td></tr>
+<tr><td>Utilities</td><td>4</td><td>Lombok, Spring Boot DevTools, Configuration Processor, Jackson Databind</td><td>Lombok is shared; DevTools and the configuration processor are web-only; Jackson Databind is worker-only.</td></tr>
+</tbody></table></div>
+<h3 id="version-compatibility-risks">Version &amp; Compatibility Risks</h3>
+<p>Spring Boot 2.7.18 is the final 2.7 release and is outside the community open-source support period. The project targets Java 8; moving to Spring Boot 3 requires Java 17 or newer and includes the <code>javax</code> to <code>jakarta</code> namespace migration. Spring Boot manages versions for dependencies without explicit versions, while AWS SDK S3 is pinned to 2.25.13; there are no lockfiles to record a fully resolved dependency set.</p>
+<h3 id="notable-observations">Notable Observations</h3>
+<ul>
+<li>Both modules repeat the same declarations for AMQP, S3, Lombok, JPA, and PostgreSQL; the diagram shows these shared artifacts once.</li>
+<li>Spring Boot parent management supplies versions for most dependencies; only S3 has an explicit module-level managed version.</li>
+<li>The project declares no direct logging, security, or observability dependencies; transitive dependencies are not expanded in this map.</li>
+</ul>
+<h2 id="test-dependencies">Test Dependencies</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Framework</th><th>Version</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Spring Boot Starter Test</td><td>2.7.18</td><td>Declared with test scope in both modules; provides the Spring Boot-managed test stack.</td></tr>
+</tbody></table></div>
+<p>Total test-scope dependencies: 2 declarations (1 unique artifact).</p>
+<p>Both modules use the Spring Boot test starter. No lockfile or dependency tree was present to enumerate the resolved versions of its transitive test libraries.</p>
+</div>
+</div>
+<div id="tab-data" class="tab-panel">
+  <div class="fact-content"><h1 id="data-architecture-persistence-layer">Data Architecture &amp; Persistence Layer</h1>
+<p>The data layer uses PostgreSQL with Spring Data JPA and Hibernate. The web and worker modules each define a mapping for the same <code>ImageMetadata</code> table; no entity relationships are defined.</p>
+<h2 id="database-configuration">Database Configuration</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service/Module</th><th>DB Type</th><th>Profile</th><th>Driver</th><th>Connection</th><th>Migration Tool</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code></td><td>PostgreSQL</td><td>Default (no profile-specific datasource configuration found)</td><td><code>org.postgresql:postgresql</code> (runtime)</td><td><code>jdbc:postgresql://localhost:5432/assets_manager</code>; HikariCP is provided by Spring Boot defaults, with no pool overrides found</td><td>None found; Hibernate updates the schema automatically</td></tr>
+<tr><td><code>assets-manager-worker</code></td><td>PostgreSQL</td><td>Default (no profile-specific datasource configuration found)</td><td><code>org.postgresql:postgresql</code> (runtime)</td><td><code>jdbc:postgresql://localhost:5432/assets_manager</code>; HikariCP is provided by Spring Boot defaults, with no pool overrides found</td><td>None found; Hibernate updates the schema automatically</td></tr>
+</tbody></table></div>
+<p>Both modules target the same database. No SQL initialization or seed data files were found. See <code>configuration-inventory.md</code> for the full configuration property inventory.</p>
+<h2 id="data-ownership-per-service">Data Ownership per Service</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Tables Owned</th><th>ORM Framework</th><th>Caching</th><th>Notes</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code></td><td><code>ImageMetadata</code> (implicitly named table)</td><td>Spring Data JPA / Hibernate</td><td>None found</td><td>Owns metadata creation and deletion; shares the table with the worker</td></tr>
+<tr><td><code>assets-manager-worker</code></td><td><code>ImageMetadata</code> (implicitly named table)</td><td>Spring Data JPA / Hibernate</td><td>None found</td><td>Maps the same table and updates thumbnail metadata</td></tr>
+</tbody></table></div>
+<h2 id="entity-model">Entity Model</h2>
+<p><code>ImageMetadata</code> is mapped independently in <code>web/src/main/java/com/microsoft/migration/assets/model/ImageMetadata.java</code> and <code>worker/src/main/java/com/microsoft/migration/assets/worker/model/ImageMetadata.java</code>. Both mappings declare a string ID and the same metadata fields. The table name is not explicit and is derived by the Hibernate naming strategy. There are no mapped entity relationships.</p>
+<p><code>S3StorageItem</code> and <code>ImageProcessingMessage</code> are transfer objects, not persisted entities. Image files and thumbnails are stored in S3, not represented as database entities.</p>
+<div class="mermaid">
+erDiagram
+    %% The web and worker modules both map this shared entity
+    ImageMetadata {
+        string Id PK
+        string Filename
+        string ContentType
+        long Size
+        string S3Key
+        string S3Url
+        string ThumbnailKey
+        string ThumbnailUrl
+        datetime UploadedAt
+        datetime LastModified
+    }
+</div>
+<p>The entity lifecycle callbacks set <code>uploadedAt</code> and <code>lastModified</code> on insert and refresh <code>lastModified</code> on update. No service-level <code>@Transactional</code> annotation was found; repository operations use Spring Data JPA transaction behavior.</p>
+<h2 id="key-repository-methods">Key Repository Methods</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Service</th><th>Repository</th><th>Notable Methods</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>assets-manager-web</code></td><td><code>ImageMetadataRepository</code> — <code>ImageMetadata</code>, <code>String</code> ID; <code>web/src/main/java/com/microsoft/migration/assets/repository/ImageMetadataRepository.java</code></td><td>No custom methods</td><td>Inherited <code>JpaRepository</code> CRUD operations are used. The service calls <code>findAll()</code> and filters results in memory to match S3 keys.</td></tr>
+<tr><td><code>assets-manager-worker</code></td><td><code>ImageMetadataRepository</code> — <code>ImageMetadata</code>, <code>String</code> ID; <code>worker/src/main/java/com/microsoft/migration/assets/worker/repository/ImageMetadataRepository.java</code></td><td>No custom methods</td><td>Inherited <code>JpaRepository</code> CRUD operations are used. The worker calls <code>findAll()</code> and filters in memory to locate and update thumbnail metadata.</td></tr>
+</tbody></table></div>
+<h2 id="caching-strategy">Caching Strategy</h2>
+<p>No application cache provider, cache annotations, cache regions, TTL, or Hibernate second-level cache configuration were found. Repository reads use the database directly; no explicit caching pattern or rationale is configured.</p>
+<h2 id="data-ownership-boundaries">Data Ownership Boundaries</h2>
+<p>The web and worker modules use one PostgreSQL database and map the same <code>ImageMetadata</code> table, rather than maintaining isolated stores. This creates a shared data boundary with direct database access from both modules. The web module creates metadata and reads or deletes it; the worker reads and updates thumbnail fields. There is no separate read model or evident CQRS arrangement.</p>
+<p>RabbitMQ messages carry the object key, content type, storage type, and size to the worker. The worker accesses the image in S3 and then updates the shared metadata row. The message exchange is not an outbox pattern; no outbox or migration-managed schema was found.</p>
+<h3 id="data-classification-sensitivity">Data Classification &amp; Sensitivity</h3>
+<div class="table-wrap"><table><thead><tr>
+<th>Entity</th><th>Sensitive Fields</th><th>Classification (PII/PHI/PCI/None)</th><th>Controls in Place</th></tr></thead><tbody>
+<tr><td><code>ImageMetadata</code></td><td><code>filename</code>, <code>s3Key</code>, and <code>s3Url</code> may expose identifying names or object identifiers; image contents reside in S3</td><td>Potential PII; no explicit PHI or PCI fields identified</td><td>No field-level encryption or masking is evident in the entity or application configuration. Encryption-at-rest controls for PostgreSQL and S3 are not established by the available project configuration.</td></tr>
+</tbody></table></div>
+</div>
+</div>
+<p class="footer">Your feedback is invaluable &mdash; <a href="https://aka.ms/ghcp-appmod/feedback">Share feedback</a></p>
+<script>
+function toggleRow(rowId, triggerRow) {
+  var detail = document.getElementById(rowId);
+  var btn = document.getElementById('btn-' + rowId);
+  if (!detail) return;
+  var visible = detail.style.display !== 'none';
+  detail.style.display = visible ? 'none' : 'table-row';
+  if (btn) btn.classList.toggle('open', !visible);
+}
+(function() {
+  var nav = document.querySelector('.tab-nav');
+  if (!nav) return;
+  nav.addEventListener('click', function(e) {
+    var btn = e.target.closest('.tab-btn[data-tab]');
+    if (!btn) return;
+    var targetId = btn.getAttribute('data-tab');
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    var panel = document.getElementById(targetId);
+    if (panel) {
+      panel.classList.add('active');
+      // Render any mermaid diagrams in this panel that haven't been processed yet
+      if (window.__mermaidReady) { window.__renderMermaidIn(panel); }
+    }
+  });
+})();
+
+// ── Diagram lightbox ────────────────────────────────────────
+(function() {
+  var lightbox = document.getElementById('diagram-lightbox');
+  var inner = document.getElementById('diagram-lightbox-inner');
+  var closeBtn = document.getElementById('diagram-lightbox-close');
+  if (!lightbox || !inner || !closeBtn) return;
+
+  var scale = 1;
+  var translateX = 0;
+  var translateY = 0;
+  var isDragging = false;
+  var dragStartX = 0;
+  var dragStartY = 0;
+
+  function applyTransform() {
+    var svg = inner.querySelector('svg');
+    if (svg) {
+      svg.style.transform = 'translate(' + translateX + 'px, ' + translateY + 'px) scale(' + scale + ')';
+      svg.style.transformOrigin = 'center center';
+      svg.style.transition = 'none';
+    }
+  }
+
+  function resetTransform() {
+    scale = 1; translateX = 0; translateY = 0;
+    applyTransform();
+  }
+
+  function openLightbox(svgEl) {
+    inner.innerHTML = svgEl.outerHTML;
+    var injected = inner.querySelector('svg');
+    if (injected) {
+      injected.removeAttribute('width');
+      injected.removeAttribute('height');
+      injected.style.cursor = 'grab';
+    }
+    resetTransform();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+    inner.innerHTML = '';
+    document.body.style.overflow = '';
+    resetTransform();
+  }
+
+  inner.addEventListener('wheel', function(e) {
+    e.preventDefault();
+    var delta = e.deltaY > 0 ? 0.9 : 1.1;
+    scale = Math.min(Math.max(scale * delta, 0.3), 8);
+    applyTransform();
+  }, { passive: false });
+
+  inner.addEventListener('mousedown', function(e) {
+    if (e.button !== 0) return;
+    isDragging = true;
+    dragStartX = e.clientX - translateX;
+    dragStartY = e.clientY - translateY;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grabbing'; }
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', function(e) {
+    if (!isDragging) return;
+    translateX = e.clientX - dragStartX;
+    translateY = e.clientY - dragStartY;
+    applyTransform();
+  });
+
+  document.addEventListener('mouseup', function() {
+    if (!isDragging) return;
+    isDragging = false;
+    var svg = inner.querySelector('svg');
+    if (svg) { svg.style.cursor = 'grab'; }
+  });
+
+  inner.addEventListener('dblclick', function() { resetTransform(); });
+
+  document.addEventListener('click', function(e) {
+    var card = e.target.closest('.mermaid');
+    if (!card) return;
+    if (e.target.closest('.diagram-lightbox-close')) return;
+    var svg = card.querySelector('svg');
+    if (svg) { openLightbox(svg); }
+  });
+
+  closeBtn.addEventListener('click', closeLightbox);
+
+  lightbox.addEventListener('click', function(e) {
+    if (e.target === lightbox) { closeLightbox(); }
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') { closeLightbox(); }
+  });
+})();
+
+var _currentTarget = '';
+
+function toggleMultiSelect(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  // Close others
+  document.querySelectorAll('.multi-select.open').forEach(function(ms) { if (ms.id !== id) ms.classList.remove('open'); });
+  el.classList.toggle('open');
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('.multi-select')) {
+    document.querySelectorAll('.multi-select.open').forEach(function(ms) { ms.classList.remove('open'); });
+  }
+});
+
+function getMultiSelectValues(msId) {
+  var el = document.getElementById(msId);
+  if (!el) return [];
+  var checked = el.querySelectorAll('input[type=checkbox]:checked');
+  var vals = [];
+  for (var i = 0; i < checked.length; i++) vals.push(checked[i].value);
+  return vals;
+}
+
+function onMultiSelectChange(msId, label) {
+  var el = document.getElementById(msId);
+  if (!el) return;
+  var vals = getMultiSelectValues(msId);
+  var total = el.querySelectorAll('input[type=checkbox]').length;
+  var btn = el.querySelector('.multi-select-btn');
+  if (btn) {
+    btn.textContent = vals.length > 0 && vals.length < total ? label + ' (' + vals.length + ')' : label;
+  }
+  applyFilters();
+}
+
+function applyFilters() {
+  var selectedDomains = getMultiSelectValues('domain-ms');
+  var selectedCrits = getMultiSelectValues('criticality-ms');
+
+  // Domain filter: show/hide entire sections (empty = show all)
+  var sections = document.querySelectorAll('.issue-section');
+  for (var i = 0; i < sections.length; i++) {
+    var domain = sections[i].getAttribute('data-domain');
+    sections[i].style.display = (selectedDomains.length === 0 || selectedDomains.indexOf(domain) >= 0) ? '' : 'none';
+  }
+
+  // Row-level filtering: respect target + criticality
+  var rows = document.querySelectorAll('.issue-row');
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var section = row.closest('.issue-section');
+    if (section && section.style.display === 'none') {
+      row.style.display = 'none';
+      var next = row.nextElementSibling;
+      if (next && next.classList.contains('detail-row')) next.style.display = 'none';
+      continue;
+    }
+
+    // Check target filter
+    var show = true;
+    if (_currentTarget && row.hasAttribute('data-targets')) {
+      var targetsStr = row.getAttribute('data-targets');
+      if (targetsStr && targetsStr !== '{}') {
+        try {
+          var targets = JSON.parse(targetsStr);
+          if (Object.keys(targets).length > 0 && !targets[_currentTarget]) {
+            show = false;
+          }
+        } catch(e) {}
+      }
+    }
+
+    // Check criticality filter
+    if (show && selectedCrits.length > 0) {
+      var crit = row.getAttribute('data-criticality');
+      if (selectedCrits.indexOf(crit) < 0) show = false;
+    }
+
+    row.style.display = show ? '' : 'none';
+    var nextRow = row.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('detail-row')) {
+      if (!show) nextRow.style.display = 'none';
+    }
+  }
+}
+
+function clearAllFilters() {
+  document.querySelectorAll('.multi-select input[type=checkbox]').forEach(function(cb) { cb.checked = false; });
+  var domainBtn = document.querySelector('#domain-ms .multi-select-btn');
+  if (domainBtn) domainBtn.textContent = 'Domain';
+  var critBtn = document.querySelector('#criticality-ms .multi-select-btn');
+  if (critBtn) critBtn.textContent = 'Criticality';
+  applyFilters();
+}
+
+function onTargetChange(targetId) {
+  _currentTarget = targetId;
+  var rows = document.querySelectorAll('.issue-row[data-targets]');
+  var totalEffort = 0;
+  var domainCrits = {}; // domain -> {mandatory:0, potential:0, optional:0}
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var targets = JSON.parse(row.getAttribute('data-targets'));
+    var section = row.closest('.issue-section');
+    var domain = section ? section.getAttribute('data-domain') : '';
+
+    if (!targets || Object.keys(targets).length === 0) {
+      // No target data (e.g. security) — always show
+      var sp = parseFloat(row.querySelector('.sp-cell').textContent) || 0;
+      totalEffort += sp;
+      if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+      var crit = row.getAttribute('data-criticality') || 'optional';
+      domainCrits[domain][crit] = (domainCrits[domain][crit] || 0) + 1;
+      continue;
+    }
+
+    var override = targets[targetId];
+    if (!override) {
+      // Issue doesn't apply to this target
+      continue;
+    }
+
+    // Apply severity override
+    var newSeverity = (override.severity || row.getAttribute('data-default-severity') || '').toLowerCase();
+    row.setAttribute('data-criticality', newSeverity);
+    var critCell = row.querySelector('.crit-cell');
+    if (critCell) {
+      var critText = newSeverity === 'mandatory' ? 'Mandatory' : newSeverity === 'potential' ? 'Potential' : 'Optional';
+      var cssClass = newSeverity === 'mandatory' ? 'crit-square-mandatory' : newSeverity === 'potential' ? 'crit-square-potential' : 'crit-square-optional';
+      critCell.innerHTML = '<span class="crit-label"><span class="crit-square ' + cssClass + '"></span>' + critText + '</span>';
+    }
+
+    // Apply effort override
+    var newEffort = override.effort !== undefined ? override.effort : parseFloat(row.getAttribute('data-default-effort')) || 0;
+    var spCell = row.querySelector('.sp-cell');
+    if (spCell) spCell.textContent = newEffort;
+    totalEffort += newEffort;
+
+    if (!domainCrits[domain]) domainCrits[domain] = {mandatory:0,potential:0,optional:0};
+    domainCrits[domain][newSeverity] = (domainCrits[domain][newSeverity] || 0) + 1;
+  }
+
+  // Also add security findings effort (they don't have per-target data)
+  var secSection = document.querySelector('.issue-section[data-domain="security"]');
+  if (secSection) {
+    var secRows = secSection.querySelectorAll('.issue-row');
+    for (var j = 0; j < secRows.length; j++) {
+      if (!secRows[j].hasAttribute('data-targets') || secRows[j].getAttribute('data-targets') === '') {
+        var sp = parseFloat(secRows[j].querySelector('.sp-cell').textContent) || 0;
+        totalEffort += sp;
+        if (!domainCrits['security']) domainCrits['security'] = {mandatory:0,potential:0,optional:0};
+        var sc = secRows[j].getAttribute('data-criticality') || 'optional';
+        domainCrits['security'][sc] = (domainCrits['security'][sc] || 0) + 1;
+      }
+    }
+  }
+
+  // Update effort display
+  var label = totalEffort < 20 ? 'S' : totalEffort < 50 ? 'M' : totalEffort < 100 ? 'L' : 'XL';
+  var effortEl = document.getElementById('effort-display');
+  if (effortEl) effortEl.textContent = label + ' (total story points: ' + totalEffort + ')';
+
+  // Update donut charts
+  updateDonuts(domainCrits);
+
+  // Re-apply domain/criticality filters
+  applyFilters();
+}
+
+function updateDonuts(domainCrits) {
+  var container = document.getElementById('donut-container');
+  if (!container) return;
+  container.innerHTML = '';
+  var domainNames = {'cloud-readiness':'Cloud Readiness','java-upgrade':'Java Upgrade','dotnet-upgrade':'DotNET Upgrade','security':'Security'};
+  var domainOrder = ['cloud-readiness','java-upgrade','dotnet-upgrade','security'];
+  for (var d = 0; d < domainOrder.length; d++) {
+    var key = domainOrder[d];
+    var c = domainCrits[key];
+    if (!c || (c.mandatory + c.potential + c.optional) === 0) continue;
+    var total = c.mandatory + c.potential + c.optional;
+    var div = document.createElement('div');
+    div.className = 'domain-summary-item';
+    div.innerHTML = buildDonutSvg(c.mandatory, c.potential, c.optional) +
+      '<h3>' + domainNames[key] + '</h3>' +
+      '<div class="count">' + total + ' issue' + (total !== 1 ? 's' : '') + '</div>';
+    container.appendChild(div);
+  }
+}
+
+function buildDonutSvg(m, p, o) {
+  var total = m + p + o;
+  if (total === 0) return '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;"><circle cx="50" cy="50" r="35" fill="none" stroke="#d0d7de" stroke-width="15" opacity="0.5"/></svg>';
+  var r = 35, circ = 2 * Math.PI * r, offset = 0;
+  var svg = '<svg viewBox="0 0 100 100" width="100" height="100" style="display:block;margin:0 auto;transform:rotate(-90deg);">';
+  var segs = [{c:m,color:'var(--color-mandatory)'},{c:p,color:'var(--color-potential)'},{c:o,color:'var(--color-optional)'}];
+  for (var i = 0; i < segs.length; i++) {
+    if (segs[i].c === 0) continue;
+    var segLen = (segs[i].c / total) * circ;
+    var gap = total > segs[i].c ? 1.5 : 0;
+    var drawLen = Math.max(segLen - gap, 0.5);
+    svg += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="' + segs[i].color + '" stroke-width="15" stroke-dasharray="' + drawLen.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"/>';
+    offset += segLen;
+  }
+  svg += '</svg>';
+  return svg;
+}
+</script>
+<script>document.addEventListener('DOMContentLoaded', function() { onTargetChange('azure-container-apps'); });</script>
+</div></body></html>

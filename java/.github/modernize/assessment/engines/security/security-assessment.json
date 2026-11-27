@@ -1,0 +1,178 @@
+{
+  "GeneratedAt": "2026-11-27T10:31:35.5504870Z",
+  "ProjectPath": "java",
+  "Summary": {
+    "TotalFindings": 12,
+    "CveCount": 0,
+    "CweCount": 12,
+    "BySeverity": {
+      "potential": 7,
+      "optional": 5
+    },
+    "ByCategory": {
+      "Concurrency \u0026 Synchronization": 2,
+      "Credentials \u0026 Secrets": 3,
+      "File \u0026 Path Security": 2,
+      "Code Quality": 4,
+      "Injection Attacks": 1
+    },
+    "TotalRulesAssessed": 59,
+    "RulesPassed": 47
+  },
+  "CveFindings": [],
+  "CweFindings": [
+    {
+      "Id": "CWE-662",
+      "Name": "Improper Synchronization",
+      "Category": "Concurrency \u0026 Synchronization",
+      "Severity": "potential",
+      "StoryPoint": 8,
+      "Description": "The product utilizes multiple threads or processes to allow temporary access to a shared resource that can only be exclusive to one process at a time, but it does not properly synchronize these actions, which might cause simultaneous accesses of this resource by multiple threads or processes.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
+        "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java",
+        "web/src/main/java/com/microsoft/migration/assets/service/BackupMessageProcessor.java",
+        "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
+      ],
+      "Explanation": "The web service and worker both access the same local storage tree concurrently through Rabbit listeners and HTTP requests. LocalFileStorageService.uploadObject() copies with REPLACE_EXISTING and deleteObject() deletes files at lines 95 and 124-131, while LocalFileProcessingService.uploadThumbnail() copies thumbnails at lines 48-49 and AbstractFileProcessingService.processImage() also writes Rabbit acknowledgments and temporary files at lines 24-75. These operations are not synchronized even when the same key or thumbnail path is in use."
+    },
+    {
+      "Id": "CWE-820",
+      "Name": "Missing Synchronization",
+      "Category": "Concurrency \u0026 Synchronization",
+      "Severity": "potential",
+      "StoryPoint": 8,
+      "Description": "The product utilizes a shared resource in a concurrent manner but does not attempt to synchronize access to the resource.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java",
+        "worker/src/main/java/com/microsoft/migration/assets/worker/service/LocalFileProcessingService.java"
+      ],
+      "Explanation": "Rabbit listeners can process multiple messages concurrently and Spring web requests are also concurrent, but the local-storage implementation performs shared file writes, replacements, and deletions without synchronized methods or an explicit lock. The conflicting operations include uploadObject() and deleteObject() in LocalFileStorageService and download/upload handling in LocalFileProcessingService."
+    },
+    {
+      "Id": "CWE-259",
+      "Name": "Use of Hard-coded Password",
+      "Category": "Credentials \u0026 Secrets",
+      "Severity": "optional",
+      "StoryPoint": 5,
+      "Description": "The product contains a hard-coded password, which it uses for its own inbound authentication or for outbound communication to external components.",
+      "Files": [
+        "scripts/startapp.sh",
+        "web/src/main/resources/application.properties"
+      ],
+      "Explanation": "The local database startup script and application datasource configuration use a fixed database password (startapp.sh:11; application.properties:22)."
+    },
+    {
+      "Id": "CWE-778",
+      "Name": "Insufficient Logging",
+      "Category": "Credentials \u0026 Secrets",
+      "Severity": "potential",
+      "StoryPoint": 3,
+      "Description": "When a security-critical event occurs, the product either does not record the event or omits important details about the event when logging it.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java",
+        "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java"
+      ],
+      "Explanation": "WebMvcConfig.addInterceptors excludes /storage/view/** from the logging interceptor (lines 40-42), while S3Controller.viewObject serves stored file contents (lines 79-93). As a result, these file-read/download requests are omitted from the application\u0027s file-operation logs."
+    },
+    {
+      "Id": "CWE-798",
+      "Name": "Use of Hard-coded Credentials",
+      "Category": "Credentials \u0026 Secrets",
+      "Severity": "optional",
+      "StoryPoint": 5,
+      "Description": "The product contains hard-coded credentials, such as a password or cryptographic key.",
+      "Files": [
+        "scripts/startapp.sh",
+        "web/src/main/resources/application.properties"
+      ],
+      "Explanation": "A fixed database username/password pair is used to provision the local database and configure the application\u0027s datasource (startapp.sh:10-11; application.properties:21-22). Secret values are intentionally omitted."
+    },
+    {
+      "Id": "CWE-22",
+      "Name": "Improper Limitation of a Pathname to a Restricted Directory (\u0027Path Traversal\u0027)",
+      "Category": "File \u0026 Path Security",
+      "Severity": "optional",
+      "StoryPoint": 8,
+      "Description": "The product uses external input to construct a pathname that is intended to identify a file or directory that is located underneath a restricted parent directory, but the product does not properly neutralize special elements within the pathname that can cause the pathname to resolve to a location that is outside of the restricted directory.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java",
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+      ],
+      "Explanation": "S3Controller.uploadObject (line 42) passes the uploaded MultipartFile to LocalFileStorageService.uploadObject. At lines 89-95, the original filename is cleaned and checked only for a \u0027..\u0027 substring, then resolved against rootLocation and copied. An absolute filename is not rejected by this check, so Path.resolve can target a location outside the configured storage directory."
+    },
+    {
+      "Id": "CWE-36",
+      "Name": "Absolute Path Traversal",
+      "Category": "File \u0026 Path Security",
+      "Severity": "optional",
+      "StoryPoint": 5,
+      "Description": "The product uses external input to construct a pathname that should be within a restricted directory, but it does not properly neutralize absolute path sequences such as /abs/path that can resolve to a location that is outside of that directory.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/controller/S3Controller.java",
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+      ],
+      "Explanation": "S3Controller.uploadObject (line 42) exposes the upload flow. LocalFileStorageService.uploadObject (lines 89-95) accepts a cleaned absolute filename because validation only checks for \u0027..\u0027; rootLocation.resolve(filename) can therefore resolve to the absolute path and Files.copy writes the uploaded content outside the storage directory."
+    },
+    {
+      "Id": "CWE-477",
+      "Name": "Use of Obsolete Function",
+      "Category": "Code Quality",
+      "Severity": "optional",
+      "StoryPoint": 1,
+      "Description": "The code uses deprecated or obsolete functions, which suggests that the code has not been actively reviewed or maintained.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/config/WebMvcConfig.java"
+      ],
+      "Explanation": "WebMvcConfig extends the deprecated WebMvcConfigurerAdapter and its FileOperationLoggingInterceptor extends the deprecated HandlerInterceptorAdapter."
+    },
+    {
+      "Id": "CWE-772",
+      "Name": "Missing Release of Resource after Effective Lifetime",
+      "Category": "Code Quality",
+      "Severity": "potential",
+      "StoryPoint": 3,
+      "Description": "The product does not release a resource after its effective lifetime has ended, i.e., after the resource is no longer needed.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+      ],
+      "Explanation": "LocalFileStorageService.listObjects() consumes the stream returned by Files.walk(rootLocation, 1) without closing it. The stream retains an open directory resource after the terminal collect operation."
+    },
+    {
+      "Id": "CWE-775",
+      "Name": "Missing Release of File Descriptor or Handle after Effective Lifetime",
+      "Category": "Code Quality",
+      "Severity": "potential",
+      "StoryPoint": 3,
+      "Description": "The product does not release a file descriptor or handle after its effective lifetime has ended, i.e., after the file descriptor/handle is no longer needed.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+      ],
+      "Explanation": "LocalFileStorageService.listObjects() does not close the Files.walk(rootLocation, 1) stream; its underlying directory stream/handle remains open after collecting the result."
+    },
+    {
+      "Id": "CWE-789",
+      "Name": "Memory Allocation with Excessive Size Value",
+      "Category": "Code Quality",
+      "Severity": "potential",
+      "StoryPoint": 5,
+      "Description": "The product allocates memory based on an untrusted, large size value, but it does not ensure that the size is within expected limits, allowing arbitrary amounts of memory to be allocated.",
+      "Files": [
+        "worker/src/main/java/com/microsoft/migration/assets/worker/service/AbstractFileProcessingService.java"
+      ],
+      "Explanation": "AbstractFileProcessingService.generateThumbnail() calls ImageIO.read(input.toFile()) on uploaded image data without validating decoded dimensions or pixel count. A compressed image with very large dimensions can cause excessive BufferedImage memory allocation despite the upload byte-size limit."
+    },
+    {
+      "Id": "CWE-99",
+      "Name": "Improper Control of Resource Identifiers (\u0027Resource Injection\u0027)",
+      "Category": "Injection Attacks",
+      "Severity": "potential",
+      "StoryPoint": 3,
+      "Description": "The product receives input from an upstream component, but it does not restrict or incorrectly restricts the input before it is used as an identifier for a resource that may be outside the intended sphere of control.",
+      "Files": [
+        "web/src/main/java/com/microsoft/migration/assets/service/LocalFileStorageService.java"
+      ],
+      "Explanation": "LocalFileStorageService.uploadObject at lines 89\u201395 uses a client-controlled multipart filename as a filesystem resource identifier. Its traversal check rejects \u0027..\u0027 but permits absolute Unix paths, which can resolve outside rootLocation; the uploaded data is then written with REPLACE_EXISTING, permitting overwrite of a file writable by the application. The upload is exposed through S3Controller (lines 42, 49)."
+    }
+  ]
+}
