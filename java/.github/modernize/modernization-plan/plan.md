@@ -2,7 +2,7 @@
 
 ## 상태와 범위
 
-이 계획은 평가 보고서 `../assessment/reports-20261127103135/`와 `../rulebook/`을 바탕으로 수동 작성했다. 사용자는 계획 범위를 승인했지만 실행은 승인하지 않았다. 작업 목록은 `tasks.json`에 있으며, 수동 작성 목록과 Modernize CLI Execute의 호환성은 확인되지 않았다. 실행 전 CLI에서 형식을 검증하고 실행 승인을 받는다.
+이 계획은 평가 보고서 `../assessment/reports-20261127103135/`와 `../rulebook/`을 바탕으로 수동 작성했다. 사용자는 계획 범위와 CLI 대신 직접 구현·검증을 승인했다. 작업 목록은 `tasks.json`에 있으며, 수동 작성 목록과 Modernize CLI Execute의 호환성은 확인되지 않았다. CLI로 실행하려면 형식 검증과 별도 실행 승인이 필요하다.
 
 대상은 Java 8 및 Spring Boot 2.7.18 기반 web/worker 앱이다. Linux Azure Container Apps를 목표로 화면, 업로드, 목록·조회·삭제, 비동기 썸네일과 기존 메시지 계약을 보존한다. dev 업로드는 DB 메타데이터를 기록하지 않고, 비-dev S3 경로의 메타데이터 기록·조회는 별도로 검증한다.
 
@@ -16,6 +16,35 @@
 - 마지막 성공 단계와 변경 파일을 기록한다. 실패 시 로그를 보존하고 그 단계의 변경만 검토·수정 또는 안전하게 복구한 뒤 해당 게이트부터 재실행한다. 다른 사람의 작업을 되돌리지 않는다.
 - 도구 설치, 외부 서비스 사용과 비용 발생 작업은 별도 승인한다. 실제 Azure 리소스 생성·변경·삭제, DB 변경과 데이터 이전, AWS/S3 접근, 이미지 게시 및 배포는 실행 작업에서 제외한다.
 - 관리 ID, TLS, 최소 권한을 사용하며 비밀정보를 소스나 Git에 저장하지 않는다. 공개 Blob, 무기한 SAS, 원격 빌드, ACR Tasks 및 `az acr build`를 사용하지 않는다.
+
+## 실행 기록과 결정
+
+- Java 8 기준선: Zulu 8.0.512.0+9, `./mvnw clean verify` 성공.
+- JDK 25 회귀: Temurin 25.0.5.1+2, Maven 3.9.9, `./mvnw clean verify` 종료 코드 0. web 4개, worker 7개 테스트 실행; 실패·오류·스킵 0개.
+- 같은 JDK에서 `./mvnw -pl web,worker -am verify`도 종료 코드 0. 현재 테스트는 기존 RabbitMQ와 로컬/S3 구현을 대상으로 하며 Azure 구현은 아직 검증하지 않았다.
+- [Spring Boot 4.1.2 공식 요구사항](https://github.com/spring-projects/spring-boot/blob/v4.1.2/documentation/spring-boot-docs/src/docs/antora/modules/ROOT/pages/system-requirements.adoc)은 Java 17~27과 Maven 3.6.3 이상을 지원한다. [Spring Cloud Azure 릴리스 기록](https://github.com/Azure/azure-sdk-for-java/blob/main/sdk/spring/CHANGELOG.md)은 7.5.0과 Spring Boot 4.1.2의 호환성을 명시한다. 스냅샷의 7.4.0은 4.1.2에서 테스트되지 않았으므로 그대로 사용하지 않는다.
+- 사용자는 실패 메시지를 Service Bus에서 즉시 재전달하고 총 10회 전달 후 dead-letter 큐에 보관하도록 승인했다. 기존 RabbitMQ 큐에는 dead-letter 설정이 없어 worker의 `basicNack(..., false, false)`는 실패 메시지를 폐기한다. 이는 의도적인 동작 변경이다.
+- 사용자는 썸네일 처리 시 이미지 전체를 읽기 전에 4,000만 픽셀 초과 이미지를 거부하는 제한을 승인했다. 제한 초과 이미지는 처리 실패로 재전달 후 dead-letter 처리된다.
+- 사용자는 dev 업로드에서도 파일명 덮어쓰기 대신 업로드마다 고유 키를 생성하도록 승인했다. dev 프로필은 계속 메타데이터를 기록하지 않는다.
+- Azure 코드와 모의 검증 후 JDK 25에서 `./mvnw clean verify` 및 `./mvnw -pl web,worker -am verify`가 종료 코드 0으로 성공했다. 각 실행에서 web 15개, worker 21개 테스트가 실행됐고 실패·오류·스킵은 0개다. 모의 테스트는 실제 서비스 검증이 아니다.
+
+### 보안 평가 후보 검토
+
+평가의 12개 후보는 기존 코드에 대한 자동 분석이며 아래 결과는 현재 코드에 한정한다.
+
+| 후보 | 검토 결과 |
+| --- | --- |
+| CWE-662, CWE-820 | 기존 로컬 파일 서비스는 운영 소스에서 제거됐다. Blob 고유 키와 조건부 메타데이터 업데이트로 일부 경합을 줄였으나 실제 분산 경합은 미검증이다. |
+| CWE-259, CWE-798 | 운영 datasource는 하드코딩된 자격 증명 대신 passwordless 인증을 사용한다. 이전 로컬 시작 스크립트는 남아 있으나 현재 Azure 앱 실행 절차가 아니다. |
+| CWE-778 | 파일 조회를 포함한 storage 요청이 로깅 인터셉터를 거치도록 변경했다. 사용자 식별과 감사 로그의 완전성은 검증되지 않았다. |
+| CWE-22, CWE-36, CWE-99 | 운영 코드의 클라이언트 파일명을 Blob 키로 검증하고 경로 구분자 등을 거부한다. 취약 후보인 로컬 파일 구현은 테스트 소스에만 남았다. |
+| CWE-477 | 운영 MVC 설정은 현재 인터페이스 `WebMvcConfigurer`, `HandlerInterceptor`를 사용한다. |
+| CWE-772, CWE-775 | 평가 대상인 `Files.walk`를 사용하는 로컬 구현은 테스트 소스에만 남았다. |
+| CWE-789 | 이미지 디코딩 전에 크기를 검사하고 4,000만 픽셀 초과를 거부한다. |
+
+미해결 위험: 업로드의 Blob 저장·DB 저장·메시지 전송은 원자적이지 않다. `backup` 프로필은 worker와 같은 큐의 메시지를 소비·완료하므로 썸네일 처리를 방해할 수 있다. 실제 dead-letter 전환, Azure 인증과 토큰 갱신, Blob 동시성은 검증하지 않았다.
+
+배포 준비 도구가 요구하는 별도 `.azure/deployment-plan.md` 작성과 Azure 읽기 전용 조회 및 로컬 quota 확장 설치는 사용자 승인을 받았다. 조회 대상 구독과 리전을 선택했지만 `Microsoft.Quota`가 등록되지 않아 읽기 전용 쿼터 조회가 실패했다. 공급자 등록은 구독 변경이므로 수행하지 않았고, 쿼터 확인과 배포 계획 승인은 완료되지 않았다. 그 도구의 게이트에 따라 배포 산출물 생성은 보류한다.
 
 ## 순서와 검증
 

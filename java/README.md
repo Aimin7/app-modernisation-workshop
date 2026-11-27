@@ -1,5 +1,41 @@
 # Asset Manager
 
+## Current modernization state
+
+The application has been upgraded to Java 25 and Spring Boot 4.1.2 and its runtime
+storage and messaging code now targets Azure Blob Storage, Azure Service Bus, and
+PostgreSQL Flexible Server. The original workshop instructions below describe the
+**pre-migration** application: the local filesystem, RabbitMQ, S3 and
+`scripts/startapp.*` instructions are not a way to run the migrated application.
+
+Build from this directory using `source ../scripts/use-java.sh --jdk 25` and
+`./mvnw clean verify`. Running the application requires existing Azure services,
+an initialized PostgreSQL schema, and permissions for its identities; these have
+not been provisioned or verified as part of this work.
+
+Both modules require `SERVICE_BUS_NAMESPACE` (namespace name, without the domain),
+`AZURE_STORAGE_BLOB_ENDPOINT`, `POSTGRESQL_HOST`, and `POSTGRESQL_USERNAME`.
+`AZURE_STORAGE_CONTAINER_NAME` defaults to `assets`, `POSTGRESQL_PORT` to 5432,
+and `POSTGRESQL_DATABASE` to `assets_manager`. Managed identity is enabled by
+default; set `AZURE_MANAGED_IDENTITY_CLIENT_ID` for a user-assigned identity, or
+set `AZURE_MANAGED_IDENTITY_ENABLED=false` to use the local Azure credential
+chain. PostgreSQL uses passwordless authentication and verifies TLS certificates.
+The schema must exist before startup because Hibernate validates rather than
+creates it.
+
+Uploads use unique Blob keys even under the `dev` profile, which still omits
+metadata writes. Images exceeding 40 million pixels are rejected before decoding.
+Processing failures are abandoned for immediate redelivery; retaining failures
+in the dead-letter queue after ten deliveries requires a queue configured with
+`maxDeliveryCount=10`, which has not yet been provisioned. The `backup` profile
+consumes from the same queue as the worker and can complete messages without
+generating thumbnails; do not enable it alongside the worker if every image
+must be processed.
+
+Uploads are separate Blob, database and messaging operations: an error can leave
+partial data. Real Azure authentication, token refresh, concurrent Blob behavior,
+dead-lettering and service connectivity have not been verified.
+
 This document serves as a comprehensive workshop guide that will walk you through the process of migrating a Java application to Azure using GitHub Copilot app modernization. The workshop covers assessment, Java/framework upgrades, migration to Azure services, containerization, and deployment.
 
 **What the modernization Process Will Do:**

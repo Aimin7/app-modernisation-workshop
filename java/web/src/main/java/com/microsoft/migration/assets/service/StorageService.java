@@ -4,9 +4,11 @@ import com.microsoft.migration.assets.constants.StorageConstants;
 import com.microsoft.migration.assets.model.ImageProcessingMessage;
 import com.microsoft.migration.assets.model.S3StorageItem;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -55,6 +57,7 @@ public interface StorageService {
      * Generate a URL for viewing the object
      */
     default String generateUrl(String key) {
-        return "/" + StorageConstants.STORAGE_PATH + "/view/" + key;
+        return "/" + StorageConstants.STORAGE_PATH + "/view/"
+                + UriUtils.encodePathSegment(key, StandardCharsets.UTF_8);
     }
 }

@@ -2,35 +2,41 @@ package com.microsoft.migration.assets.worker.service;
 
 import com.microsoft.migration.assets.worker.model.ImageProcessingMessage;
 import com.microsoft.migration.assets.worker.util.StorageUtil;
-import com.rabbitmq.client.Channel;
+import com.azure.messaging.servicebus.ServiceBusReceivedMessageContext;
+import com.azure.spring.messaging.servicebus.implementation.core.annotation.ServiceBusListener;
+import com.azure.spring.messaging.servicebus.support.ServiceBusMessageHeaders;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Iterator;
 
-import static com.microsoft.migration.assets.worker.config.RabbitConfig.IMAGE_PROCESSING_QUEUE;
+import static com.microsoft.migration.assets.worker.config.ServiceBusConfig.IMAGE_PROCESSING_QUEUE;
 
 @Slf4j
 public abstract class AbstractFileProcessingService implements FileProcessor {
 
-    @RabbitListener(queues = IMAGE_PROCESSING_QUEUE)
+    @ServiceBusListener(destination = IMAGE_PROCESSING_QUEUE)
     public void processImage(final ImageProcessingMessage message, 
-                           Channel channel, 
-                           @Header(AmqpHeaders.DELIVERY_TAG) long deliveryTag) {
+            @Header(ServiceBusMessageHeaders.RECEIVED_MESSAGE_CONTEXT) ServiceBusReceivedMessageContext context) {
         boolean processingSuccess = false;
         Path tempDir = null;
         Path originalFile = null;
         Path thumbnailFile = null;
 
         try {
+            if (message == null || message.getStorageType() == null) {
+                throw new IllegalArgumentException("Invalid image processing message");
+            }
+            BlobKeyValidator.validate(message.getKey());
             log.info("Processing image: {}", message.getKey());
 
             tempDir = Files.createTempDirectory("image-processing");
@@ -38,7 +44,7 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
             thumbnailFile = tempDir.resolve("thumbnail" + StorageUtil.getExtension(message.getKey()));
 
             // Only process if message matches our storage type
-            if (message.getStorageType().equals(getStorageType())) {
+            if (getStorageType().equals(message.getStorageType())) {
                 // Download original file
                 downloadOriginal(message.getKey(), originalFile);
 
@@ -60,33 +66,27 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
                 processingSuccess = true;
             }
         } catch (Exception e) {
-            log.error("Failed to process image: " + message.getKey(), e);
+            log.error("Failed to process image", e);
         } finally {
-            try {
-                // Cleanup temporary files
-                if (originalFile != null) {
-                    Files.deleteIfExists(originalFile);
-                }
-                if (thumbnailFile != null) {
-                    Files.deleteIfExists(thumbnailFile);
-                }
-                if (tempDir != null) {
-                    Files.deleteIfExists(tempDir);
-                }
+            deleteTemporaryFile(originalFile);
+            deleteTemporaryFile(thumbnailFile);
+            deleteTemporaryFile(tempDir);
+        }
+        if (processingSuccess) {
+            context.complete();
+        } else {
+            context.abandon();
+        }
+    }
 
-                if (processingSuccess) {
-                    // Acknowledge the message if processing was successful
-                    channel.basicAck(deliveryTag, false);
-                    log.debug("Message acknowledged for: {}", message.getKey());
-                } else {
-                    // Reject the message with requeue=false to trigger dead letter exchange
-                    // This will route the message to the retry queue with delay
-                    channel.basicNack(deliveryTag, false, false);
-                    log.debug("Message rejected and sent to dead letter exchange for delayed retry: {}", message.getKey());
-                }
-            } catch (IOException e) {
-                log.error("Error handling RabbitMQ acknowledgment for: {}", message.getKey(), e);
-            }
+    private void deleteTemporaryFile(Path path) {
+        if (path == null) {
+            return;
+        }
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            log.warn("Failed to remove temporary path {}", path, e);
         }
     }
     
@@ -95,10 +95,26 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
     protected void generateThumbnail(Path input, Path output) throws IOException {
         log.info("Generating thumbnail for: {}", input);
 
-        // Read the original image
-        BufferedImage originalImage = ImageIO.read(input.toFile());
-        if (originalImage == null) {
-            throw new IOException("Could not read image file: " + input);
+        BufferedImage originalImage;
+        try (ImageInputStream stream = ImageIO.createImageInputStream(input.toFile())) {
+            if (stream == null) {
+                throw new IOException("Could not open image file: " + input);
+            }
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) {
+                throw new IOException("Could not read image file: " + input);
+            }
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(stream);
+                long pixels = (long) reader.getWidth(0) * reader.getHeight(0);
+                if (pixels > 40_000_000L) {
+                    throw new IOException("Image exceeds the 40 million pixel limit");
+                }
+                originalImage = reader.read(0);
+            } finally {
+                reader.dispose();
+            }
         }
 
         int originalWidth = originalImage.getWidth();
@@ -118,6 +134,8 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
             thumbnailHeight = maxDimension;
             thumbnailWidth = (int) (maxDimension * aspectRatio);
         }
+        thumbnailWidth = Math.max(1, thumbnailWidth);
+        thumbnailHeight = Math.max(1, thumbnailHeight);
 
         // Multi-step scaling for higher quality
         // This progressive scaling produces better results than single-step scaling
@@ -139,42 +157,46 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
         if (extension.equalsIgnoreCase("jpg") || extension.equalsIgnoreCase("jpeg")) {
             // For JPEG, we need to set compression quality
             javax.imageio.ImageWriter jpgWriter = javax.imageio.ImageIO.getImageWritersByFormatName("jpg").next();
-            javax.imageio.ImageWriteParam jpgWriteParam = jpgWriter.getDefaultWriteParam();
-            jpgWriteParam.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
-            // Higher compression quality (0.95 for maximum clarity)
-            jpgWriteParam.setCompressionQuality(0.95f);
-            
-            javax.imageio.IIOImage outputImage = new javax.imageio.IIOImage(resultImage, null, null);
-            javax.imageio.stream.ImageOutputStream outputStream = 
-                javax.imageio.ImageIO.createImageOutputStream(output.toFile());
-            jpgWriter.setOutput(outputStream);
-            jpgWriter.write(null, outputImage, jpgWriteParam);
-            jpgWriter.dispose();
-            outputStream.close();
+            try {
+                javax.imageio.ImageWriteParam jpgWriteParam = jpgWriter.getDefaultWriteParam();
+                jpgWriteParam.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+                jpgWriteParam.setCompressionQuality(0.95f);
+                javax.imageio.IIOImage outputImage = new javax.imageio.IIOImage(resultImage, null, null);
+                try (javax.imageio.stream.ImageOutputStream outputStream =
+                        javax.imageio.ImageIO.createImageOutputStream(output.toFile())) {
+                    jpgWriter.setOutput(outputStream);
+                    jpgWriter.write(null, outputImage, jpgWriteParam);
+                }
+            } finally {
+                jpgWriter.dispose();
+            }
         } else {
             // For PNG, use compression level 0 (no compression) for best quality
             javax.imageio.ImageWriteParam pngWriteParam = null;
             if (extension.equalsIgnoreCase("png")) {
                 javax.imageio.ImageWriter pngWriter = ImageIO.getImageWritersByFormatName("png").next();
-                pngWriteParam = pngWriter.getDefaultWriteParam();
-                if (pngWriteParam.canWriteCompressed()) {
-                    pngWriteParam.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
-                    pngWriteParam.setCompressionType("Deflate");
-                    pngWriteParam.setCompressionQuality(0.0f); // 0 = best quality for PNG
-                    
-                    javax.imageio.IIOImage outputImage = new javax.imageio.IIOImage(resultImage, null, null);
-                    javax.imageio.stream.ImageOutputStream outputStream = 
-                        javax.imageio.ImageIO.createImageOutputStream(output.toFile());
-                    pngWriter.setOutput(outputStream);
-                    pngWriter.write(null, outputImage, pngWriteParam);
+                try {
+                    pngWriteParam = pngWriter.getDefaultWriteParam();
+                    if (pngWriteParam.canWriteCompressed()) {
+                        pngWriteParam.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+                        pngWriteParam.setCompressionType("Deflate");
+                        pngWriteParam.setCompressionQuality(0.0f);
+                        javax.imageio.IIOImage outputImage = new javax.imageio.IIOImage(resultImage, null, null);
+                        try (javax.imageio.stream.ImageOutputStream outputStream =
+                                javax.imageio.ImageIO.createImageOutputStream(output.toFile())) {
+                            pngWriter.setOutput(outputStream);
+                            pngWriter.write(null, outputImage, pngWriteParam);
+                        }
+                    } else if (!ImageIO.write(resultImage, extension, output.toFile())) {
+                        throw new IOException("Unsupported thumbnail format: " + extension);
+                    }
+                } finally {
                     pngWriter.dispose();
-                    outputStream.close();
-                } else {
-                    ImageIO.write(resultImage, extension, output.toFile());
                 }
             } else {
-                // For other formats, use regular write method
-                ImageIO.write(resultImage, extension, output.toFile());
+                if (!ImageIO.write(resultImage, extension, output.toFile())) {
+                    throw new IOException("Unsupported thumbnail format: " + extension);
+                }
             }
         }
 
@@ -262,13 +284,19 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
         java.awt.image.ConvolveOp convolveOp = new java.awt.image.ConvolveOp(
             kernel, java.awt.image.ConvolveOp.EDGE_NO_OP, null);
         
-        // Create a compatible destination image to avoid potential issues with some image types
-        BufferedImage output;
-        if (image.getTransparency() != BufferedImage.OPAQUE) {
-            output = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        } else {
-            output = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB); 
+        int imageType = image.getTransparency() != BufferedImage.OPAQUE
+                ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
+        if (image.getType() != imageType) {
+            BufferedImage normalized = new BufferedImage(image.getWidth(), image.getHeight(), imageType);
+            Graphics2D graphics = normalized.createGraphics();
+            try {
+                graphics.drawImage(image, 0, 0, null);
+            } finally {
+                graphics.dispose();
+            }
+            image = normalized;
         }
+        BufferedImage output = new BufferedImage(image.getWidth(), image.getHeight(), imageType);
         
         // Apply the filter
         return convolveOp.filter(image, output);

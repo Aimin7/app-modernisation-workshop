@@ -7,7 +7,7 @@
       "description": "Strengthen web and worker Java 8 behavior tests, including profile-specific metadata behavior.",
       "requirements": "Use the Java 8 selection script and Maven Wrapper in the same shell. Preserve upload, list, view, delete, messaging and thumbnail behavior. Record versions, exit code, actual test count and failures.",
       "dependencies": [],
-      "status": "pending",
+      "status": "done",
       "successCriteria": { "passBuild": "true", "passUnitTests": "true" }
     },
     {
@@ -16,14 +16,14 @@
       "description": "Upgrade to stable JDK 25 and evaluate Spring Boot 4.1.2 compatibility.",
       "requirements": "Verify release and library support before changes; request approval for alternatives. Run all baseline regressions and clean verify under JDK 25 without skipping tests.",
       "dependencies": ["001-java8-baseline"],
-      "status": "pending",
+      "status": "done",
       "successCriteria": { "passBuild": "true", "passUnitTests": "true" }
     },
     {
       "type": "transform",
       "id": "003-azure-service-code",
       "description": "Prepare PostgreSQL Flexible Server, Service Bus and private Blob integration for web and worker.",
-      "requirements": "Use managed identity, TLS and least privilege; preserve profile differences and messaging behavior. Test duplicate, retry, dead-letter, shutdown and blob operations with mocks. Do not access or modify live services or migrate data.",
+      "requirements": "Use managed identity, TLS and least privilege; preserve profile differences and messaging behavior except that the user approved immediate retry and dead-letter retention after 10 total deliveries instead of the original queue's discard, and unique dev upload keys instead of same-name overwrite. Test duplicate, retry, dead-letter, shutdown and blob operations with mocks. Do not access or modify live services or migrate data.",
       "dependencies": ["002-jdk25-upgrade"],
       "status": "pending",
       "successCriteria": { "passBuild": "true", "passUnitTests": "true" }
@@ -32,7 +32,7 @@
       "type": "integrationTest",
       "id": "004-regression-security",
       "description": "Run mocked integration regressions and verify assessment security findings.",
-      "requirements": "Verify reported findings before remediation; cover paths, concurrency, resource cleanup and image dimensions. Distinguish mocks from real Azure tests and stop on failures.",
+      "requirements": "Verify reported findings before remediation; cover paths, concurrency, resource cleanup and image dimensions. The user approved rejecting images above 40 million pixels before decoding. Distinguish mocks from real Azure tests and stop on failures.",
       "dependencies": ["003-azure-service-code"],
       "status": "pending",
       "successCriteria": { "passBuild": "true", "passUnitTests": "true" }
